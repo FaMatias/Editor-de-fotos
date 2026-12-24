@@ -4,130 +4,319 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Editor de fotos local</title>
-<meta name="description" content="Editor de fotos 100% local en el navegador. Nada se sube a ningún servidor.">
+<meta name="description" content="Editor de fotos completo y 100% local en el navegador: ajustes, filtros, recorte, texto, dibujo y exportación. Nada se sube a ningún servidor.">
 <style>
   :root{
     --bg:#0B0F19; --panel:#121A2C; --panel2:#0F1626; --text:#E6EDF7; --muted:#94A3B8;
-    --accent:#38BDF8; --accent2:#34D399; --border:#1E2A44; --radius:14px;
+    --accent:#38BDF8; --accent2:#34D399; --border:#1E2A44; --radius:14px; --danger:#F87171;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
-  header{max-width:1180px;margin:0 auto;padding:28px 20px 8px}
-  h1{margin:0 0 6px;font-size:clamp(1.6rem,4vw,2.4rem)}
+  html,body{margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+  header{max-width:1440px;margin:0 auto;padding:22px 18px 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
+  h1{margin:0;font-size:clamp(1.5rem,3.5vw,2.2rem)}
   h1 span{color:var(--accent)}
-  .sub{color:var(--muted);margin:0;max-width:70ch}
-  .badge{display:inline-block;margin-top:12px;padding:6px 12px;border:1px solid var(--accent2);color:var(--accent2);border-radius:999px;font-size:.85rem;font-weight:600}
-  main{max-width:1180px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
-  @media (max-width:860px){main{grid-template-columns:1fr}}
-  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
-  .panel h2{font-size:1rem;margin:0 0 12px;color:var(--accent)}
-  .panel + .panel{margin-top:16px}
-  #zona{
-    border:2px dashed var(--border);border-radius:var(--radius);background:var(--panel2);
-    min-height:320px;display:flex;align-items:center;justify-content:center;text-align:center;
-    padding:16px;transition:border-color .15s,background .15s;overflow:hidden
-  }
-  #zona.arrastrando{border-color:var(--accent);background:#12233d}
-  #zona p{color:var(--muted);margin:0}
-  canvas{max-width:100%;height:auto;display:none;border-radius:8px}
-  .fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .badge{display:inline-block;padding:5px 12px;border:1px solid var(--accent2);color:var(--accent2);border-radius:999px;font-size:.83rem;font-weight:600}
+  .sub{color:var(--muted);margin:0;width:100%}
+  main{max-width:1440px;margin:0 auto;padding:14px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
+  @media (max-width:920px){main{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+  .barra{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:10px}
+  .barra .sep{width:1px;height:24px;background:var(--border);margin:0 2px}
+  .barra .info{color:var(--muted);font-size:.86rem;margin-left:auto;font-variant-numeric:tabular-nums}
   button,.btn{
     appearance:none;border:1px solid var(--border);background:#182540;color:var(--text);
-    padding:9px 14px;border-radius:10px;cursor:pointer;font-size:.92rem;font-weight:600
+    padding:8px 12px;border-radius:10px;cursor:pointer;font-size:.9rem;font-weight:600;font-family:inherit;
+    display:inline-flex;align-items:center;gap:6px;user-select:none;-webkit-user-select:none;touch-action:manipulation
   }
   button:hover,.btn:hover{border-color:var(--accent)}
-  button:disabled{opacity:.45;cursor:not-allowed}
+  button:disabled{opacity:.42;cursor:not-allowed}
+  button.activo,.btn.activo{border-color:var(--accent2);color:var(--accent2)}
   .primario{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#06121F;border:none}
-  .activo{border-color:var(--accent2);color:var(--accent2)}
-  label{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted);margin:12px 0 4px}
-  label output{color:var(--text);font-variant-numeric:tabular-nums}
-  input[type=range]{width:100%;accent-color:var(--accent)}
-  input[type=text],select{
-    width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);
-    background:var(--panel2);color:var(--text);font-size:.95rem;margin-top:6px
+  .peligro{border-color:var(--danger);color:var(--danger)}
+  #viewport{
+    position:relative;height:min(72vh,760px);min-height:340px;overflow:auto;border:2px dashed var(--border);
+    border-radius:var(--radius);background:
+      repeating-conic-gradient(#141d31 0% 25%, #0f1626 0% 50%) 0 0/22px 22px;
+    transition:border-color .15s
   }
-  input[type=color]{width:52px;height:38px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);padding:3px;cursor:pointer}
+  #viewport.arrastrando{border-color:var(--accent)}
+  #stageWrap{position:relative;width:max-content;margin:auto;padding:14px}
+  #lienzo{display:none;box-shadow:0 8px 34px rgba(0,0,0,.55);border-radius:4px;touch-action:none}
+  #overlay{position:absolute;pointer-events:none;display:none}
+  #vacio{
+    position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;
+    text-align:center;padding:24px;color:var(--muted);background:rgba(11,15,25,.55)
+  }
+  #vacio h2{color:var(--text);margin:0;font-size:1.25rem}
+  #vacio p{margin:0;max-width:52ch}
+  #vacio .fila{justify-content:center}
+  .fila{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+  #cropBox{
+    position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 9999px rgba(0,0,0,.45);
+    cursor:move;display:none;touch-action:none
+  }
+  #cropBox .handle{
+    position:absolute;width:18px;height:18px;background:var(--accent);border:2px solid #06121F;border-radius:50%;
+    transform:translate(-50%,-50%);touch-action:none
+  }
+  #cropBox .h-nw{left:0;top:0;cursor:nwse-resize}
+  #cropBox .h-ne{left:100%;top:0;cursor:nesw-resize}
+  #cropBox .h-sw{left:0;top:100%;cursor:nesw-resize}
+  #cropBox .h-se{left:100%;top:100%;cursor:nwse-resize}
+  #cropBox .tercios{position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to right,transparent calc(33.33% - 1px),rgba(255,255,255,.35) 33.33%,transparent calc(33.33% + 1px)),
+      linear-gradient(to right,transparent calc(66.66% - 1px),rgba(255,255,255,.35) 66.66%,transparent calc(66.66% + 1px)),
+      linear-gradient(to bottom,transparent calc(33.33% - 1px),rgba(255,255,255,.35) 33.33%,transparent calc(33.33% + 1px)),
+      linear-gradient(to bottom,transparent calc(66.66% - 1px),rgba(255,255,255,.35) 66.66%,transparent calc(66.66% + 1px))}
+  #estado{color:var(--muted);font-size:.9rem;min-height:1.4em;margin:10px 0 0}
+  .atajos{color:var(--muted);font-size:.82rem;margin:8px 0 0}
+  kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-family:inherit;font-size:.8em}
+  /* Pestañas */
+  .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+  .tabs button{flex:0 0 auto}
+  .tabPanel{display:none}
+  .tabPanel.visible{display:block}
+  .tabPanel h3{font-size:.92rem;margin:16px 0 4px;color:var(--accent)}
+  .tabPanel h3:first-child{margin-top:2px}
+  .nota{color:var(--muted);font-size:.85rem;margin:6px 0}
+  label.campo{display:flex;justify-content:space-between;align-items:baseline;font-size:.88rem;color:var(--muted);margin:11px 0 3px}
+  label.campo output{color:var(--text);font-variant-numeric:tabular-nums}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--border);
+    background:var(--panel2);color:var(--text);font-size:.95rem;font-family:inherit
+  }
+  textarea{resize:vertical;min-height:44px}
+  input[type=color]{width:52px;height:38px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);padding:3px;cursor:pointer;flex:0 0 auto}
   .color-fila{display:flex;align-items:center;gap:10px;margin-top:10px}
   .color-fila span{font-size:.88rem;color:var(--muted)}
-  #estado{color:var(--muted);font-size:.9rem;min-height:1.4em;margin:12px 0 0}
-  footer{max-width:1180px;margin:0 auto;padding:0 20px 32px;color:var(--muted);font-size:.88rem}
-  .oculto{display:none}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .check{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--muted);margin-top:10px;cursor:pointer}
+  .check input{accent-color:var(--accent);width:17px;height:17px}
+  #presets{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:6px}
+  .preset{flex-direction:column;padding:6px;gap:5px;font-size:.8rem}
+  .preset img{width:100%;height:56px;object-fit:cover;border-radius:7px;background:var(--panel2);display:block}
+  .preset .sinFoto{width:100%;height:56px;border-radius:7px;background:linear-gradient(135deg,#1e3a5f,#14532d);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:.72rem}
+  #histograma{width:100%;height:92px;background:var(--panel2);border:1px solid var(--border);border-radius:10px;display:block}
+  .listaTextos{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .listaTextos button{justify-content:flex-start;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  footer{max-width:1440px;margin:0 auto;padding:0 18px 28px;color:var(--muted);font-size:.88rem}
+  .oculto{display:none!important}
 </style>
 </head>
 <body>
 <header>
   <h1>Editor de fotos <span>local</span></h1>
-  <p class="sub">Editá una imagen con filtros, recorte, rotación y texto, y descargá el resultado en PNG o JPG.</p>
-  <span class="badge">🔒 100% local: nada se sube a ningún servidor. Todo pasa en tu navegador.</span>
+  <span class="badge">🔒 100% local: nada se sube a ningún servidor</span>
+  <p class="sub">Ajustes, filtros, niveles, recorte, texto, dibujo y exportación en un solo archivo, sin llaves ni registro. Todo pasa en tu navegador.</p>
 </header>
 
 <main>
   <section class="panel" aria-label="Lienzo">
-    <div id="zona">
-      <p id="vacio">Arrastrá una imagen acá<br>o usá el botón «Subir imagen».</p>
-      <canvas id="lienzo"></canvas>
-    </div>
-    <div class="fila">
-      <label class="btn primario" for="archivo" style="margin:0">Subir imagen</label>
+    <div class="barra">
+      <label class="btn primario" for="archivo">📂 Abrir imagen</label>
       <input class="oculto" type="file" id="archivo" accept="image/*">
-      <button type="button" id="rotar" disabled>↻ Rotar 90°</button>
-      <button type="button" id="voltearH" disabled>⇋ Voltear horizontal</button>
-      <button type="button" id="voltearV" disabled>⇵ Voltear vertical</button>
-      <button type="button" id="original" disabled>Deshacer al original</button>
+      <button type="button" id="ejemplo">🖼️ Imagen de ejemplo</button>
+      <span class="sep"></span>
+      <button type="button" id="deshacer" disabled title="Ctrl+Z">↩ Deshacer</button>
+      <button type="button" id="rehacer" disabled title="Ctrl+Y">↪ Rehacer</button>
+      <span class="sep"></span>
+      <button type="button" id="zoomMenos" disabled title="Alejar (-)">−</button>
+      <button type="button" id="zoomInfo" disabled title="Ajustar a la pantalla (0)">100%</button>
+      <button type="button" id="zoomMas" disabled title="Acercar (+)">+</button>
+      <button type="button" id="zoomReal" disabled title="Tamaño real">1:1</button>
+      <span class="sep"></span>
+      <button type="button" id="antesDespues" disabled title="Mantené presionado para ver el original sin ajustes">👁 Antes/después</button>
+      <span class="info" id="infoFoto"></span>
     </div>
-    <div class="fila">
-      <button type="button" id="descargarPng" class="primario" disabled>Descargar PNG</button>
-      <button type="button" id="descargarJpg" disabled>Descargar JPG</button>
+
+    <div id="viewport">
+      <div id="stageWrap">
+        <canvas id="lienzo"></canvas>
+        <canvas id="overlay"></canvas>
+        <div id="cropBox">
+          <div class="tercios"></div>
+          <div class="handle h-nw" data-h="nw"></div>
+          <div class="handle h-ne" data-h="ne"></div>
+          <div class="handle h-sw" data-h="sw"></div>
+          <div class="handle h-se" data-h="se"></div>
+        </div>
+      </div>
+      <div id="vacio">
+        <h2>Empezá con una foto</h2>
+        <p>Arrastrá una imagen a esta ventana, pegala desde el portapapeles con <kbd>Ctrl</kbd>+<kbd>V</kbd>, abrila con el botón, o probá con una imagen de ejemplo generada acá mismo.</p>
+        <div class="fila">
+          <label class="btn primario" for="archivo">📂 Abrir imagen</label>
+          <button type="button" id="ejemplo2">🖼️ Usar imagen de ejemplo</button>
+        </div>
+        <p>La imagen nunca sale de tu equipo. Al cerrar la pestaña, todo se descarta.</p>
+      </div>
     </div>
+
     <p id="estado" role="status"></p>
+    <p class="atajos">Atajos: <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshacer · <kbd>Ctrl</kbd>+<kbd>Y</kbd> rehacer · <kbd>R</kbd> rotar 90° · <kbd>H</kbd> voltear horizontal · <kbd>+</kbd>/<kbd>−</kbd> zoom · <kbd>0</kbd> ajustar · rueda del ratón sobre la foto = zoom · arrastrar con la herramienta Mover = desplazar.</p>
   </section>
 
-  <aside>
-    <section class="panel" aria-label="Filtros">
-      <h2>Filtros</h2>
-      <div class="fila" style="margin-top:0" id="presets">
-        <button type="button" data-preset="ninguno">Original</button>
-        <button type="button" data-preset="vivido">Vívido</button>
-        <button type="button" data-preset="calido">Cálido</button>
-        <button type="button" data-preset="frio">Frío</button>
-        <button type="button" data-preset="byn">Blanco y negro</button>
-        <button type="button" data-preset="vintage">Vintage</button>
-      </div>
-      <div id="sliders"></div>
-    </section>
+  <aside class="panel" aria-label="Herramientas">
+    <nav class="tabs" id="tabs">
+      <button type="button" data-tab="ajustes" class="activo">🎚️ Ajustes</button>
+      <button type="button" data-tab="filtros">✨ Filtros</button>
+      <button type="button" data-tab="recorte">✂️ Recorte</button>
+      <button type="button" data-tab="texto">🔤 Texto</button>
+      <button type="button" data-tab="dibujo">✏️ Dibujo</button>
+      <button type="button" data-tab="exportar">💾 Exportar</button>
+    </nav>
 
-    <section class="panel" aria-label="Recorte">
-      <h2>Recorte</h2>
+    <!-- AJUSTES -->
+    <div class="tabPanel visible" id="tab-ajustes">
+      <div id="slidersAjustes"></div>
+      <h3>Niveles</h3>
+      <canvas id="histograma" width="640" height="184"></canvas>
+      <div id="slidersNiveles"></div>
+      <div class="fila">
+        <button type="button" id="restablecerAjustes">Restablecer ajustes</button>
+        <button type="button" id="restablecerTodo" class="peligro">Restablecer todo</button>
+      </div>
+      <p class="nota">«Restablecer ajustes» vuelve los deslizadores a cero. «Restablecer todo» vuelve a la imagen tal como se cargó (también se puede deshacer).</p>
+    </div>
+
+    <!-- FILTROS -->
+    <div class="tabPanel" id="tab-filtros">
+      <p class="nota">Tocá un filtro para aplicarlo. Después podés afinarlo en Ajustes. Las miniaturas se generan con tu foto.</p>
+      <div id="presets"></div>
+    </div>
+
+    <!-- RECORTE -->
+    <div class="tabPanel" id="tab-recorte">
+      <h3>Recortar</h3>
+      <p class="nota">Arrastrá el marco sobre la foto y tirá de las esquinas. Elegí una proporción o recortá libre.</p>
       <div class="fila" style="margin-top:0" id="proporciones">
         <button type="button" data-ratio="libre" class="activo">Libre</button>
         <button type="button" data-ratio="1">1:1</button>
         <button type="button" data-ratio="0.8">4:5</button>
         <button type="button" data-ratio="1.7778">16:9</button>
+        <button type="button" data-ratio="0.5625">9:16</button>
       </div>
-      <label>Izquierda <output id="o-cx">0%</output></label>
-      <input type="range" id="cx" min="0" max="99" value="0">
-      <label>Arriba <output id="o-cy">0%</output></label>
-      <input type="range" id="cy" min="0" max="99" value="0">
-      <label>Ancho <output id="o-cw">100%</output></label>
-      <input type="range" id="cw" min="1" max="100" value="100">
-      <label>Alto <output id="o-ch">100%</output></label>
-      <input type="range" id="ch" min="1" max="100" value="100">
-    </section>
+      <div class="fila">
+        <button type="button" id="aplicarRecorte" class="primario">Aplicar recorte</button>
+        <button type="button" id="cancelarRecorte">Cancelar</button>
+      </div>
 
-    <section class="panel" aria-label="Texto">
-      <h2>Texto sobre la imagen (opcional)</h2>
-      <input type="text" id="texto" placeholder="Escribí un texto…" maxlength="120">
-      <label>Tamaño <output id="o-tam">6%</output></label>
-      <input type="range" id="tam" min="2" max="20" value="6">
-      <label>Posición horizontal <output id="o-tx">50%</output></label>
-      <input type="range" id="tx" min="0" max="100" value="50">
-      <label>Posición vertical <output id="o-ty">90%</output></label>
-      <input type="range" id="ty" min="0" max="100" value="90">
-      <div class="color-fila">
-        <input type="color" id="color" value="#ffffff">
-        <span>Color del texto</span>
+      <h3>Girar y voltear</h3>
+      <div class="fila" style="margin-top:0">
+        <button type="button" id="rotarIzq">↺ 90° izquierda</button>
+        <button type="button" id="rotarDer">↻ 90° derecha</button>
+        <button type="button" id="voltearH">⇋ Horizontal</button>
+        <button type="button" id="voltearV">⇵ Vertical</button>
       </div>
-    </section>
+      <label class="campo">Enderezar (ángulo fino) <output id="o-angulo">0°</output></label>
+      <input type="range" id="angulo" min="-45" max="45" step="0.5" value="0">
+      <label class="check"><input type="checkbox" id="fondoBlancoGiro"> Rellenar esquinas de blanco (si no, quedan transparentes)</label>
+      <div class="fila"><button type="button" id="aplicarAngulo" class="primario">Aplicar enderezado</button></div>
+
+      <h3>Redimensionar</h3>
+      <div class="grid3">
+        <div><label class="campo">Ancho (px)</label><input type="number" id="nuevoAncho" min="1"></div>
+        <div><label class="campo">Alto (px)</label><input type="number" id="nuevoAlto" min="1"></div>
+        <div><label class="campo">Porcentaje</label><input type="number" id="nuevoPorcentaje" min="1" max="400" value="100"></div>
+      </div>
+      <label class="check"><input type="checkbox" id="mantenerProp" checked> Mantener proporción</label>
+      <div class="fila"><button type="button" id="aplicarTamano" class="primario">Aplicar tamaño</button></div>
+
+      <h3>Fondo desenfocado (tipo historia)</h3>
+      <p class="nota">Rellena el formato elegido con una copia desenfocada de la foto y deja la imagen completa centrada, sin recortarla.</p>
+      <label class="campo">Formato destino</label>
+      <select id="formatoHistoria">
+        <option value="0.5625" selected>9:16 (historia / reel)</option>
+        <option value="0.8">4:5 (publicación)</option>
+        <option value="1">1:1 (cuadrado)</option>
+        <option value="1.7778">16:9 (horizontal)</option>
+      </select>
+      <div class="fila"><button type="button" id="aplicarHistoria" class="primario">Crear fondo desenfocado</button></div>
+    </div>
+
+    <!-- TEXTO -->
+    <div class="tabPanel" id="tab-texto">
+      <p class="nota">Escribí el texto, tocá «Añadir» y arrastralo sobre la foto para ubicarlo. Podés añadir varios; tocá uno en la lista o sobre la foto para editarlo.</p>
+      <label class="campo">Contenido</label>
+      <textarea id="textoContenido" maxlength="200" placeholder="Escribí un texto…">Tu texto</textarea>
+      <label class="campo">Fuente (del sistema)</label>
+      <select id="textoFuente">
+        <option value="system-ui, sans-serif">Sistema (sans)</option>
+        <option value="Georgia, 'Times New Roman', serif">Serif clásica</option>
+        <option value="'Courier New', monospace">Monoespaciada</option>
+        <option value="Impact, 'Arial Black', sans-serif">Impacto</option>
+        <option value="'Comic Sans MS', 'Segoe UI', cursive">Manuscrita informal</option>
+        <option value="Verdana, Geneva, sans-serif">Verdana</option>
+        <option value="'Trebuchet MS', sans-serif">Trebuchet</option>
+      </select>
+      <label class="campo">Tamaño <output id="o-textoTamano">7%</output></label>
+      <input type="range" id="textoTamano" min="1.5" max="30" step="0.5" value="7">
+      <div class="fila" style="margin-top:4px">
+        <button type="button" id="textoNegrita" class="activo"><b>Negrita</b></button>
+        <button type="button" id="textoCursiva"><i>Cursiva</i></button>
+      </div>
+      <div class="color-fila"><input type="color" id="textoColor" value="#ffffff"><span>Color del texto</span></div>
+      <div class="color-fila"><input type="color" id="textoContornoColor" value="#000000"><span>Color del contorno</span></div>
+      <label class="campo">Grosor del contorno <output id="o-textoContorno">12%</output></label>
+      <input type="range" id="textoContorno" min="0" max="40" value="12">
+      <label class="check"><input type="checkbox" id="textoSombra" checked> Sombra</label>
+      <div class="fila">
+        <button type="button" id="anadirTexto" class="primario">＋ Añadir texto</button>
+        <button type="button" id="borrarTexto" class="peligro">Borrar seleccionado</button>
+      </div>
+      <div class="listaTextos" id="listaTextos"></div>
+    </div>
+
+    <!-- DIBUJO -->
+    <div class="tabPanel" id="tab-dibujo">
+      <h3>Herramienta</h3>
+      <div class="fila" style="margin-top:0" id="herramientasDibujo">
+        <button type="button" data-tool="pincel" class="activo">🖌️ Pincel</button>
+        <button type="button" data-tool="borrador">🧽 Borrador</button>
+        <button type="button" data-tool="linea">╱ Línea</button>
+        <button type="button" data-tool="flecha">➜ Flecha</button>
+        <button type="button" data-tool="rectangulo">▭ Rectángulo</button>
+        <button type="button" data-tool="circulo">◯ Círculo</button>
+      </div>
+      <div class="color-fila"><input type="color" id="dibujoColor" value="#ff3355"><span>Color</span></div>
+      <label class="campo">Grosor <output id="o-dibujoGrosor">10</output></label>
+      <input type="range" id="dibujoGrosor" min="1" max="60" value="10">
+      <label class="campo">Opacidad <output id="o-dibujoOpacidad">100%</output></label>
+      <input type="range" id="dibujoOpacidad" min="5" max="100" value="100">
+      <label class="check"><input type="checkbox" id="dibujoRelleno"> Rellenar rectángulo / círculo</label>
+      <p class="nota">Dibujá directamente sobre la foto. El borrador deja transparencia (al exportar en JPG se rellena de blanco).</p>
+
+      <h3>Marco</h3>
+      <label class="campo">Grosor del marco <output id="o-marcoGrosor">0%</output></label>
+      <input type="range" id="marcoGrosor" min="0" max="12" step="0.5" value="0">
+      <div class="color-fila"><input type="color" id="marcoColor" value="#ffffff"><span>Color del marco</span></div>
+    </div>
+
+    <!-- EXPORTAR -->
+    <div class="tabPanel" id="tab-exportar">
+      <label class="campo">Nombre del archivo</label>
+      <input type="text" id="nombreExportar" value="foto-editada" maxlength="80">
+      <label class="campo">Formato</label>
+      <select id="formatoExportar">
+        <option value="image/png">PNG (sin pérdida, admite transparencia)</option>
+        <option value="image/jpeg" selected>JPG (foto, archivo liviano)</option>
+        <option value="image/webp">WebP (moderno, muy liviano)</option>
+      </select>
+      <label class="campo">Calidad (JPG / WebP) <output id="o-calidad">92%</output></label>
+      <input type="range" id="calidad" min="10" max="100" value="92">
+      <label class="campo">Escala de salida <output id="o-escala">100%</output></label>
+      <input type="range" id="escala" min="10" max="200" step="5" value="100">
+      <p class="nota" id="infoExportar"></p>
+      <div class="fila">
+        <button type="button" id="descargar" class="primario">⬇ Descargar</button>
+        <button type="button" id="copiarPortapapeles">📋 Copiar imagen</button>
+      </div>
+      <p class="nota">La exportación se genera a resolución completa (con la escala elegida), aunque la vista previa se achique para que el editor vaya fluido.</p>
+    </div>
   </aside>
 </main>
 
@@ -135,221 +324,1292 @@
 
 <script>
 "use strict";
-
-// ---------- Estado ----------
-const FILTROS = [
-  { id: "brillo",     nombre: "Brillo",          min: 0,    max: 200, def: 100, unidad: "%",  css: v => "brightness(" + v + "%)" },
-  { id: "contraste",  nombre: "Contraste",       min: 0,    max: 200, def: 100, unidad: "%",  css: v => "contrast(" + v + "%)" },
-  { id: "saturacion", nombre: "Saturación",      min: 0,    max: 300, def: 100, unidad: "%",  css: v => "saturate(" + v + "%)" },
-  { id: "desenfoque", nombre: "Desenfoque",      min: 0,    max: 20,  def: 0,   unidad: "px", css: v => "blur(" + v + "px)" },
-  { id: "grises",     nombre: "Escala de grises",min: 0,    max: 100, def: 0,   unidad: "%",  css: v => "grayscale(" + v + "%)" },
-  { id: "sepia",      nombre: "Sepia",           min: 0,    max: 100, def: 0,   unidad: "%",  css: v => "sepia(" + v + "%)" },
-  { id: "tono",       nombre: "Rotación de tono",min: -180, max: 180, def: 0,   unidad: "°",  css: v => "hue-rotate(" + v + "deg)" }
-];
-const PRESETS = {
-  ninguno: {},
-  vivido:  { brillo: 105, contraste: 115, saturacion: 160 },
-  calido:  { brillo: 105, contraste: 105, saturacion: 120, sepia: 35, tono: -10 },
-  frio:    { brillo: 100, contraste: 110, saturacion: 90,  tono: 15 },
-  byn:     { contraste: 115, grises: 100 },
-  vintage: { brillo: 95,  contraste: 90,  saturacion: 70,  sepia: 55 }
-};
-
-let imagen = null;          // HTMLImageElement original
-let nombreArchivo = "foto";
-let rotacion = 0;           // 0, 90, 180, 270
-let volteoH = 1, volteoV = 1;
-
 const $ = id => document.getElementById(id);
-const lienzo = $("lienzo");
-const ctx = lienzo.getContext("2d");
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-// ---------- Sliders de filtros (generados) ----------
-const contenedorSliders = $("sliders");
-for (const f of FILTROS) {
-  const etiqueta = document.createElement("label");
-  etiqueta.innerHTML = f.nombre + ' <output id="o-' + f.id + '">' + f.def + f.unidad + "</output>";
-  const input = document.createElement("input");
-  input.type = "range"; input.id = f.id;
-  input.min = f.min; input.max = f.max; input.value = f.def;
-  input.addEventListener("input", () => {
-    $("o-" + f.id).textContent = input.value + f.unidad;
-    dibujar();
-  });
-  contenedorSliders.append(etiqueta, input);
+/* ================= Estado ================= */
+const AJUSTES_DEF = {
+  brillo:0, contraste:0, saturacion:0, temperatura:0, tinte:0, exposicion:0,
+  sombras:0, luces:0, nitidez:0, desenfoque:0, vineta:0, grano:0, sepia:0, byn:0,
+  nivelesEntradaNegro:0, nivelesEntradaBlanco:255, gamma:100,
+  nivelesSalidaNegro:0, nivelesSalidaBlanco:255
+};
+const SLIDERS = [
+  ["brillo","Brillo",-100,100,""],
+  ["contraste","Contraste",-100,100,""],
+  ["saturacion","Saturación",-100,200,""],
+  ["temperatura","Temperatura (frío ↔ cálido)",-100,100,""],
+  ["tinte","Tinte (verde ↔ magenta)",-100,100,""],
+  ["exposicion","Exposición",-100,100,""],
+  ["sombras","Sombras",-100,100,""],
+  ["luces","Luces (altas luces)",-100,100,""],
+  ["nitidez","Nitidez",0,100,""],
+  ["desenfoque","Desenfoque",0,30," px"],
+  ["vineta","Viñeta",0,100,""],
+  ["grano","Grano",0,100,""],
+  ["sepia","Sepia",0,100,"%"],
+  ["byn","Blanco y negro",0,100,"%"]
+];
+const SLIDERS_NIVELES = [
+  ["nivelesEntradaNegro","Entrada · negros",0,254,""],
+  ["nivelesEntradaBlanco","Entrada · blancos",1,255,""],
+  ["gamma","Gamma (medios tonos)",20,300,"%"],
+  ["nivelesSalidaNegro","Salida · negros",0,254,""],
+  ["nivelesSalidaBlanco","Salida · blancos",1,255,""]
+];
+const PRESETS = [
+  ["Original", {}],
+  ["Vívido", {brillo:5, contraste:18, saturacion:65, nitidez:25}],
+  ["Cálido", {brillo:6, contraste:8, saturacion:25, temperatura:45, sepia:18}],
+  ["Frío", {contraste:12, saturacion:-5, temperatura:-48, tinte:-8}],
+  ["Blanco y negro", {byn:100, contraste:22, nitidez:20}],
+  ["Vintage", {brillo:4, contraste:-14, saturacion:-32, sepia:55, vineta:35, grano:22, nivelesSalidaNegro:22}],
+  ["Dramático", {contraste:42, saturacion:18, sombras:-35, luces:18, vineta:48, nitidez:35}],
+  ["Suave", {brillo:12, contraste:-22, saturacion:-18, sombras:32, desenfoque:1}],
+  ["Cine", {contraste:24, saturacion:-14, temperatura:-22, tinte:12, sombras:-18, nivelesSalidaNegro:14, vineta:30}],
+  ["Alto contraste", {contraste:62, saturacion:22, exposicion:4}],
+  ["Desvanecido", {brillo:14, contraste:-34, saturacion:-38, nivelesSalidaNegro:38, nivelesSalidaBlanco:232}],
+  ["Nocturno", {exposicion:-22, contraste:26, saturacion:-12, temperatura:-30, sombras:-28, vineta:55}]
+];
+
+let base = null;            // canvas con la imagen "comprometida"
+let originalBase = null;    // copia tal como se cargó
+let nombreArchivo = "foto";
+let adj = Object.assign({}, AJUSTES_DEF);
+let textos = [];            // {contenido,fuente,tamano,negrita,cursiva,color,contornoColor,contorno,sombra,x,y}
+let textoSel = -1;
+let marco = { grosor: 0, color: "#ffffff" };
+let herramienta = "mover";  // mover | recorte | texto | dibujo
+let subHerramienta = "pincel";
+let zoom = 1;
+let historial = [], indiceHistorial = -1;
+let recorte = { x: .08, y: .08, w: .84, h: .84 };
+let recorteRatio = null;
+let mostrandoAntes = false;
+
+const lienzo = $("lienzo"), ctxL = lienzo.getContext("2d");
+const overlay = $("overlay"), ctxO = overlay.getContext("2d");
+const viewport = $("viewport"), stageWrap = $("stageWrap"), cropBox = $("cropBox");
+
+function estado(msg){ $("estado").textContent = msg || ""; }
+function hayFoto(){ return !!base; }
+function clonarCanvas(c){
+  const n = document.createElement("canvas");
+  n.width = c.width; n.height = c.height;
+  n.getContext("2d").drawImage(c, 0, 0);
+  return n;
 }
-function valorFiltro(f) { return Number($(f.id).value); }
-function fijarFiltro(id, valor) {
-  const f = FILTROS.find(x => x.id === id);
-  $(id).value = valor;
-  $("o-" + id).textContent = valor + f.unidad;
+function ajustesEnCero(a){
+  return Object.keys(AJUSTES_DEF).every(k => (a || adj)[k] === AJUSTES_DEF[k]);
 }
 
-// ---------- Carga de imagen ----------
-function cargarArchivo(archivo) {
+/* ================= Motor de render ================= */
+// Aplica los ajustes píxel a píxel sobre un ImageData.
+function procesarPixeles(img, a){
+  const d = img.data, W = img.width, H = img.height;
+  const inB = a.nivelesEntradaNegro, inW = Math.max(inB + 1, a.nivelesEntradaBlanco);
+  const outB = a.nivelesSalidaNegro, outW = a.nivelesSalidaBlanco;
+  const gammaInv = 100 / Math.max(1, a.gamma);
+  const nivelesActivos = inB !== 0 || inW !== 255 || a.gamma !== 100 || outB !== 0 || outW !== 255;
+  const factorExp = Math.pow(2, a.exposicion / 100);
+  const factorBrillo = 1 + a.brillo / 100;
+  const factorContraste = 1 + a.contraste / 100;
+  const factorSat = 1 + a.saturacion / 100;
+  const sepiaK = a.sepia / 100, bynK = a.byn / 100;
+  const vinetaK = a.vineta / 100, granoK = a.grano / 100;
+  const cx = W / 2, cy = H / 2;
+  const distMax = Math.sqrt(cx * cx + cy * cy) || 1;
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      if (d[i + 3] === 0) continue;
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      if (nivelesActivos){
+        r = outB + (outW - outB) * Math.pow(clamp((r - inB) / (inW - inB), 0, 1), gammaInv);
+        g = outB + (outW - outB) * Math.pow(clamp((g - inB) / (inW - inB), 0, 1), gammaInv);
+        b = outB + (outW - outB) * Math.pow(clamp((b - inB) / (inW - inB), 0, 1), gammaInv);
+      }
+      r *= factorExp * factorBrillo; g *= factorExp * factorBrillo; b *= factorExp * factorBrillo;
+      r = (r - 128) * factorContraste + 128;
+      g = (g - 128) * factorContraste + 128;
+      b = (b - 128) * factorContraste + 128;
+      if (a.sombras !== 0){
+        const k = a.sombras / 100 * 90;
+        r += k * Math.pow(1 - clamp(r, 0, 255) / 255, 2);
+        g += k * Math.pow(1 - clamp(g, 0, 255) / 255, 2);
+        b += k * Math.pow(1 - clamp(b, 0, 255) / 255, 2);
+      }
+      if (a.luces !== 0){
+        const k = a.luces / 100 * 90;
+        r += k * Math.pow(clamp(r, 0, 255) / 255, 2);
+        g += k * Math.pow(clamp(g, 0, 255) / 255, 2);
+        b += k * Math.pow(clamp(b, 0, 255) / 255, 2);
+      }
+      if (a.temperatura !== 0){ r += a.temperatura * 0.55; b -= a.temperatura * 0.55; }
+      if (a.tinte !== 0){ r += a.tinte * 0.28; b += a.tinte * 0.28; g -= a.tinte * 0.55; }
+      if (factorSat !== 1){
+        const gris = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gris + (r - gris) * factorSat;
+        g = gris + (g - gris) * factorSat;
+        b = gris + (b - gris) * factorSat;
+      }
+      if (sepiaK > 0){
+        const sr = 0.393 * r + 0.769 * g + 0.189 * b;
+        const sg = 0.349 * r + 0.686 * g + 0.168 * b;
+        const sb = 0.272 * r + 0.534 * g + 0.131 * b;
+        r += (sr - r) * sepiaK; g += (sg - g) * sepiaK; b += (sb - b) * sepiaK;
+      }
+      if (bynK > 0){
+        const gris = 0.299 * r + 0.587 * g + 0.114 * b;
+        r += (gris - r) * bynK; g += (gris - g) * bynK; b += (gris - b) * bynK;
+      }
+      if (vinetaK > 0){
+        const dist = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / distMax;
+        const f = 1 - vinetaK * Math.pow(Math.max(0, dist - 0.35) / 0.65, 2) * 0.92;
+        r *= f; g *= f; b *= f;
+      }
+      if (granoK > 0){
+        // Ruido determinista por posición: no parpadea entre renders.
+        let semilla = (x * 374761393 + y * 668265263) >>> 0;
+        semilla = (semilla ^ (semilla >> 13)) >>> 0;
+        semilla = (semilla * 1274126177) >>> 0;
+        const ruido = ((semilla % 1000) / 1000 - 0.5) * 2 * granoK * 42;
+        r += ruido; g += ruido; b += ruido;
+      }
+      d[i] = clamp(r, 0, 255); d[i + 1] = clamp(g, 0, 255); d[i + 2] = clamp(b, 0, 255);
+    }
+  }
+  return img;
+}
+// Nitidez por convolución 3×3 (unsharp simple).
+function aplicarNitidez(canvas, cantidad){
+  if (cantidad <= 0) return canvas;
+  const W = canvas.width, H = canvas.height;
+  if (W < 3 || H < 3) return canvas;
+  const c = canvas.getContext("2d");
+  const src = c.getImageData(0, 0, W, H);
+  const dst = c.createImageData(W, H);
+  const s = src.data, o = dst.data;
+  const k = cantidad / 100;
+  const centro = 1 + 4 * k;
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1){
+        o[i] = s[i]; o[i + 1] = s[i + 1]; o[i + 2] = s[i + 2]; o[i + 3] = s[i + 3];
+        continue;
+      }
+      for (let ch = 0; ch < 3; ch++){
+        const v = s[i + ch] * centro
+          - k * (s[i - 4 + ch] + s[i + 4 + ch] + s[i - W * 4 + ch] + s[i + W * 4 + ch]);
+        o[i + ch] = clamp(v, 0, 255);
+      }
+      o[i + 3] = s[i + 3];
+    }
+  }
+  c.putImageData(dst, 0, 0);
+  return canvas;
+}
+function fuenteTexto(t, anchoPx){
+  const tam = Math.max(6, t.tamano / 100 * anchoPx);
+  return (t.cursiva ? "italic " : "") + (t.negrita ? "bold " : "") + tam + "px " + t.fuente;
+}
+function dibujarTextos(c, W, H){
+  for (const t of textos){
+    if (!t.contenido.trim()) continue;
+    const tam = Math.max(6, t.tamano / 100 * W);
+    c.save();
+    c.font = fuenteTexto(t, W);
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const x = t.x * W, y = t.y * H;
+    const lineas = t.contenido.split("\n");
+    const altoLinea = tam * 1.18;
+    if (t.sombra){
+      c.shadowColor = "rgba(0,0,0,.55)";
+      c.shadowBlur = tam * 0.14;
+      c.shadowOffsetY = tam * 0.05;
+    }
+    lineas.forEach((linea, idx) => {
+      const ly = y + (idx - (lineas.length - 1) / 2) * altoLinea;
+      if (t.contorno > 0){
+        c.lineWidth = Math.max(1, tam * t.contorno / 100);
+        c.strokeStyle = t.contornoColor;
+        c.lineJoin = "round";
+        c.strokeText(linea, x, ly);
+      }
+      c.fillStyle = t.color;
+      c.fillText(linea, x, ly);
+    });
+    c.restore();
+  }
+}
+// Renderiza base + ajustes + marco + textos en `destino`.
+// opts: {ancho, alto} exactos, o {maxDim}; {ajustes} alternativos;
+// {sinTextos, sinMarco, fondo} para miniaturas / JPG / antes-después.
+function renderizar(destino, opts){
+  opts = opts || {};
+  if (!base) return destino;
+  let W, H;
+  if (opts.ancho && opts.alto){ W = Math.round(opts.ancho); H = Math.round(opts.alto); }
+  else {
+    const maxDim = opts.maxDim || 1600;
+    const escala = Math.min(1, maxDim / Math.max(base.width, base.height));
+    W = Math.max(1, Math.round(base.width * escala));
+    H = Math.max(1, Math.round(base.height * escala));
+  }
+  destino.width = W; destino.height = H;
+  const c = destino.getContext("2d");
+  if (opts.fondo){ c.fillStyle = opts.fondo; c.fillRect(0, 0, W, H); }
+  const a = opts.ajustes || adj;
+  const escalaPx = W / base.width;
+  const tmp = document.createElement("canvas");
+  tmp.width = W; tmp.height = H;
+  const tc = tmp.getContext("2d");
+  if (a.desenfoque > 0) tc.filter = "blur(" + (a.desenfoque * escalaPx) + "px)";
+  tc.drawImage(base, 0, 0, W, H);
+  tc.filter = "none";
+  const sinNitidez = Object.assign({}, a, { nitidez: 0, desenfoque: 0 });
+  if (!ajustesEnCero(sinNitidez)){
+    const img = tc.getImageData(0, 0, W, H);
+    tc.putImageData(procesarPixeles(img, a), 0, 0);
+  }
+  if (a.nitidez > 0) aplicarNitidez(tmp, a.nitidez);
+  c.drawImage(tmp, 0, 0);
+  if (!opts.sinMarco && marco.grosor > 0){
+    const g = marco.grosor / 100 * W;
+    c.save();
+    c.strokeStyle = marco.color;
+    c.lineWidth = g;
+    c.strokeRect(g / 2, g / 2, W - g, H - g);
+    c.restore();
+  }
+  if (!opts.sinTextos) dibujarTextos(c, W, H);
+  return destino;
+}
+let renderPendiente = false;
+function pedirRender(){
+  if (renderPendiente) return;
+  renderPendiente = true;
+  requestAnimationFrame(() => { renderPendiente = false; renderizarVista(); });
+}
+function renderizarVista(){
+  if (!base) return;
+  if (mostrandoAntes){
+    renderizar(lienzo, { ajustes: AJUSTES_DEF, sinTextos: true, sinMarco: true });
+  } else {
+    renderizar(lienzo, {});
+  }
+  aplicarZoom(false);
+  actualizarHistograma();
+  actualizarInfo();
+}
+function aplicarZoom(recentrar){
+  if (!base) return;
+  const wCss = Math.max(40, Math.round(base.width * zoom));
+  const hCss = Math.max(40, Math.round(base.height * zoom));
+  lienzo.style.width = wCss + "px";
+  lienzo.style.height = hCss + "px";
+  overlay.width = lienzo.width; overlay.height = lienzo.height;
+  overlay.style.width = wCss + "px";
+  overlay.style.height = hCss + "px";
+  overlay.style.left = (stageWrap.clientWidth - wCss) / 2 + "px";
+  overlay.style.top = "14px";
+  overlay.style.display = herramienta === "dibujo" ? "block" : "none";
+  $("zoomInfo").textContent = Math.round(zoom * 100) + "%";
+  posicionarRecorte();
+  if (recentrar){
+    viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+    viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+  }
+}
+function zoomAjustar(){
+  if (!base) return;
+  const dispW = viewport.clientWidth - 44, dispH = viewport.clientHeight - 44;
+  zoom = clamp(Math.min(dispW / base.width, dispH / base.height), 0.02, 4);
+  aplicarZoom(true);
+}
+function actualizarInfo(){
+  if (!base){ $("infoFoto").textContent = ""; return; }
+  $("infoFoto").textContent = base.width + " × " + base.height + " px";
+  const escala = Number($("escala").value) / 100;
+  $("infoExportar").textContent = "Salida: " + Math.round(base.width * escala) + " × " +
+    Math.round(base.height * escala) + " px en " + $("formatoExportar").selectedOptions[0].textContent.split(" ")[0] + ".";
+}
+function actualizarHistograma(){
+  const h = $("histograma"), c = h.getContext("2d");
+  c.clearRect(0, 0, h.width, h.height);
+  if (!base) return;
+  const mini = document.createElement("canvas");
+  const mw = 220, mh = Math.max(1, Math.round(220 * base.height / base.width));
+  mini.width = mw; mini.height = mh;
+  mini.getContext("2d").drawImage(lienzo, 0, 0, mw, mh);
+  let datos;
+  try { datos = mini.getContext("2d").getImageData(0, 0, mw, mh).data; }
+  catch (e) { return; }
+  const bins = new Array(256).fill(0);
+  const binsR = new Array(256).fill(0), binsG = new Array(256).fill(0), binsB = new Array(256).fill(0);
+  for (let i = 0; i < datos.length; i += 4){
+    if (datos[i + 3] === 0) continue;
+    binsR[datos[i]]++; binsG[datos[i + 1]]++; binsB[datos[i + 2]]++;
+    bins[Math.round(0.299 * datos[i] + 0.587 * datos[i + 1] + 0.114 * datos[i + 2])]++;
+  }
+  const max = Math.max.apply(null, bins) || 1;
+  const dibujarBins = (arr, color) => {
+    c.fillStyle = color;
+    const bw = h.width / 256;
+    for (let i = 0; i < 256; i++){
+      const alto = Math.sqrt(arr[i] / max) * (h.height - 8);
+      c.fillRect(i * bw, h.height - alto, Math.max(1, bw), alto);
+    }
+  };
+  dibujarBins(binsR, "rgba(248,113,113,.45)");
+  dibujarBins(binsG, "rgba(52,211,153,.45)");
+  dibujarBins(binsB, "rgba(56,189,248,.45)");
+  dibujarBins(bins, "rgba(230,237,247,.55)");
+}
+
+/* ================= Historial ================= */
+function fotoEstado(){
+  return {
+    base: clonarCanvas(base),
+    adj: Object.assign({}, adj),
+    textos: JSON.parse(JSON.stringify(textos)),
+    marco: Object.assign({}, marco)
+  };
+}
+function guardarHistorial(){
+  if (!base) return;
+  historial = historial.slice(0, indiceHistorial + 1);
+  historial.push(fotoEstado());
+  if (historial.length > 30) historial.shift();
+  indiceHistorial = historial.length - 1;
+  actualizarBotonesHistorial();
+}
+function actualizarBotonesHistorial(){
+  $("deshacer").disabled = indiceHistorial <= 0;
+  $("rehacer").disabled = indiceHistorial >= historial.length - 1;
+}
+function restaurarEstado(s){
+  base = clonarCanvas(s.base);
+  adj = Object.assign({}, s.adj);
+  textos = JSON.parse(JSON.stringify(s.textos));
+  marco = Object.assign({}, s.marco);
+  textoSel = textos.length ? Math.min(textoSel, textos.length - 1) : -1;
+  sincronizarSliders();
+  sincronizarMarco();
+  refrescarListaTextos();
+  sincronizarTamanoInputs();
+  renderizarVista();
+  generarMiniaturas();
+}
+function deshacer(){
+  if (indiceHistorial <= 0) return;
+  indiceHistorial--;
+  restaurarEstado(historial[indiceHistorial]);
+  actualizarBotonesHistorial();
+  estado("Deshecho.");
+}
+function rehacer(){
+  if (indiceHistorial >= historial.length - 1) return;
+  indiceHistorial++;
+  restaurarEstado(historial[indiceHistorial]);
+  actualizarBotonesHistorial();
+  estado("Rehecho.");
+}
+$("deshacer").addEventListener("click", deshacer);
+$("rehacer").addEventListener("click", rehacer);
+
+// Aplana ajustes + textos + marco dentro de `base` antes de una operación
+// destructiva (recorte, giro, dibujo...), para que el resultado sea lo que se ve.
+function aplanar(){
+  if (ajustesEnCero() && textos.length === 0 && marco.grosor === 0) return;
+  const plano = document.createElement("canvas");
+  renderizar(plano, { ancho: base.width, alto: base.height });
+  base = plano;
+  adj = Object.assign({}, AJUSTES_DEF);
+  textos = []; textoSel = -1;
+  marco = { grosor: 0, color: marco.color };
+  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos();
+}
+// Ejecuta una operación sobre la imagen, guarda historial y refresca todo.
+function comprometer(fn, mensaje){
+  if (!base) return;
+  fn();
+  guardarHistorial();
+  sincronizarTamanoInputs();
+  renderizarVista();
+  generarMiniaturas();
+  if (mensaje) estado(mensaje);
+}
+
+/* ================= Sliders de ajustes y niveles ================= */
+function crearSliders(contenedor, definiciones){
+  for (const [id, nombre, min, max, unidad] of definiciones){
+    const etiqueta = document.createElement("label");
+    etiqueta.className = "campo";
+    etiqueta.innerHTML = nombre + ' <output id="o-' + id + '"></output>';
+    const input = document.createElement("input");
+    input.type = "range"; input.id = "s-" + id;
+    input.min = min; input.max = max; input.step = 1; input.value = AJUSTES_DEF[id];
+    input.addEventListener("input", () => {
+      adj[id] = Number(input.value);
+      $("o-" + id).textContent = input.value + unidad;
+      pedirRender();
+    });
+    input.addEventListener("change", () => { if (hayFoto()) guardarHistorial(); });
+    input.addEventListener("dblclick", () => {
+      adj[id] = AJUSTES_DEF[id];
+      input.value = AJUSTES_DEF[id];
+      $("o-" + id).textContent = AJUSTES_DEF[id] + unidad;
+      pedirRender();
+      if (hayFoto()) guardarHistorial();
+    });
+    contenedor.append(etiqueta, input);
+  }
+}
+crearSliders($("slidersAjustes"), SLIDERS);
+crearSliders($("slidersNiveles"), SLIDERS_NIVELES);
+function sincronizarSliders(){
+  for (const [id, , , , unidad] of SLIDERS.concat(SLIDERS_NIVELES)){
+    $("s-" + id).value = adj[id];
+    $("o-" + id).textContent = adj[id] + unidad;
+  }
+}
+sincronizarSliders();
+$("restablecerAjustes").addEventListener("click", () => {
+  if (!hayFoto()) return;
+  adj = Object.assign({}, AJUSTES_DEF);
+  sincronizarSliders();
+  renderizarVista();
+  guardarHistorial();
+  estado("Ajustes restablecidos.");
+});
+$("restablecerTodo").addEventListener("click", () => {
+  if (!hayFoto() || !originalBase) return;
+  base = clonarCanvas(originalBase);
+  adj = Object.assign({}, AJUSTES_DEF);
+  textos = []; textoSel = -1;
+  marco = { grosor: 0, color: marco.color };
+  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos();
+  guardarHistorial();
+  sincronizarTamanoInputs();
+  zoomAjustar(); renderizarVista(); generarMiniaturas();
+  estado("Volviste a la imagen original. Podés deshacerlo con Ctrl+Z.");
+});
+
+/* ================= Filtros preset ================= */
+function generarMiniaturas(){
+  const cont = $("presets");
+  cont.innerHTML = "";
+  for (const [nombre, preset] of PRESETS){
+    const boton = document.createElement("button");
+    boton.type = "button"; boton.className = "preset";
+    if (base){
+      const mini = document.createElement("canvas");
+      renderizar(mini, {
+        maxDim: 220,
+        ajustes: Object.assign({}, AJUSTES_DEF, preset),
+        sinTextos: true, sinMarco: true
+      });
+      const img = document.createElement("img");
+      img.alt = "";
+      img.src = mini.toDataURL("image/jpeg", 0.72);
+      boton.appendChild(img);
+    } else {
+      const div = document.createElement("div");
+      div.className = "sinFoto"; div.textContent = "sin foto";
+      boton.appendChild(div);
+    }
+    const span = document.createElement("span");
+    span.textContent = nombre;
+    boton.appendChild(span);
+    boton.addEventListener("click", () => {
+      if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+      adj = Object.assign({}, AJUSTES_DEF, preset);
+      sincronizarSliders();
+      renderizarVista();
+      guardarHistorial();
+      estado("Filtro «" + nombre + "» aplicado. Afinalo en Ajustes si querés.");
+    });
+    cont.appendChild(boton);
+  }
+}
+generarMiniaturas();
+
+/* ================= Pestañas y herramientas ================= */
+const HERRAMIENTA_POR_TAB = {
+  ajustes: "mover", filtros: "mover", recorte: "recorte",
+  texto: "texto", dibujo: "dibujo", exportar: "mover"
+};
+function activarTab(nombre){
+  document.querySelectorAll("#tabs button").forEach(b =>
+    b.classList.toggle("activo", b.dataset.tab === nombre));
+  document.querySelectorAll(".tabPanel").forEach(p =>
+    p.classList.toggle("visible", p.id === "tab-" + nombre));
+  herramienta = HERRAMIENTA_POR_TAB[nombre] || "mover";
+  lienzo.style.cursor =
+    herramienta === "dibujo" ? "crosshair" :
+    herramienta === "texto" ? "move" :
+    herramienta === "recorte" ? "default" : "grab";
+  if (herramienta === "recorte") reiniciarRecorte();
+  posicionarRecorte();
+  aplicarZoom(false);
+}
+$("tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]");
+  if (b) activarTab(b.dataset.tab);
+});
+$("herramientasDibujo").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tool]");
+  if (!b) return;
+  subHerramienta = b.dataset.tool;
+  document.querySelectorAll("#herramientasDibujo button").forEach(x =>
+    x.classList.toggle("activo", x === b));
+});
+
+/* ================= Carga de imagen ================= */
+function establecerImagen(canvas, nombre, mensaje){
+  base = canvas;
+  originalBase = clonarCanvas(canvas);
+  nombreArchivo = nombre || "foto";
+  $("nombreExportar").value = nombreArchivo + "-editada";
+  adj = Object.assign({}, AJUSTES_DEF);
+  textos = []; textoSel = -1;
+  marco = { grosor: 0, color: "#ffffff" };
+  historial = []; indiceHistorial = -1;
+  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos();
+  $("vacio").style.display = "none";
+  lienzo.style.display = "block";
+  for (const id of ["zoomMenos","zoomInfo","zoomMas","zoomReal","antesDespues"]) $(id).disabled = false;
+  guardarHistorial();
+  sincronizarTamanoInputs();
+  zoomAjustar();
+  renderizarVista();
+  generarMiniaturas();
+  estado(mensaje || ("Imagen cargada (" + base.width + " × " + base.height + " px). Se procesa solo en tu navegador."));
+}
+function cargarArchivo(archivo){
   if (!archivo) return;
-  if (!archivo.type.startsWith("image/")) {
-    $("estado").textContent = "Ese archivo no es una imagen. Probá con un JPG, PNG o similar.";
+  if (!archivo.type.startsWith("image/")){
+    estado("Ese archivo no es una imagen. Probá con un JPG, PNG o similar.");
     return;
   }
-  nombreArchivo = (archivo.name || "foto").replace(/\.[^.]+$/, "") || "foto";
+  const nombre = (archivo.name || "foto").replace(/\.[^.]+$/, "") || "foto";
   const url = URL.createObjectURL(archivo);
   const img = new Image();
   img.onload = () => {
-    imagen = img;
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    c.getContext("2d").drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
-    restablecer();
-    $("vacio").style.display = "none";
-    lienzo.style.display = "block";
-    for (const id of ["rotar", "voltearH", "voltearV", "original", "descargarPng", "descargarJpg"]) {
-      $(id).disabled = false;
-    }
-    $("estado").textContent = "Imagen cargada (" + img.naturalWidth + " × " + img.naturalHeight + " px). Se procesa solo en tu navegador.";
-    dibujar();
+    establecerImagen(c, nombre);
   };
   img.onerror = () => {
     URL.revokeObjectURL(url);
-    $("estado").textContent = "No se pudo leer esa imagen. Probá con otro archivo.";
+    estado("No se pudo leer esa imagen. Probá con otro archivo.");
   };
   img.src = url;
 }
-$("archivo").addEventListener("change", e => cargarArchivo(e.target.files[0]));
-
-const zona = $("zona");
-for (const evento of ["dragenter", "dragover"]) {
-  zona.addEventListener(evento, e => { e.preventDefault(); zona.classList.add("arrastrando"); });
+$("archivo").addEventListener("change", e => {
+  cargarArchivo(e.target.files[0]);
+  e.target.value = "";
+});
+for (const evento of ["dragenter", "dragover"]){
+  window.addEventListener(evento, e => { e.preventDefault(); viewport.classList.add("arrastrando"); });
 }
-for (const evento of ["dragleave", "drop"]) {
-  zona.addEventListener(evento, e => { e.preventDefault(); zona.classList.remove("arrastrando"); });
+for (const evento of ["dragleave", "drop"]){
+  window.addEventListener(evento, e => { e.preventDefault(); viewport.classList.remove("arrastrando"); });
 }
-zona.addEventListener("drop", e => cargarArchivo(e.dataTransfer.files[0]));
-
-// ---------- Dibujo ----------
-function recorte() {
-  // Recorte en % de la imagen original, acotado para que no se salga.
-  let x = Number($("cx").value), y = Number($("cy").value);
-  let w = Math.min(Number($("cw").value), 100 - x);
-  let h = Math.min(Number($("ch").value), 100 - y);
-  return { x, y, w: Math.max(w, 1), h: Math.max(h, 1) };
+window.addEventListener("drop", e => {
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) cargarArchivo(f);
+});
+window.addEventListener("paste", e => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items){
+    if (item.type.startsWith("image/")){
+      cargarArchivo(item.getAsFile());
+      estado("Imagen pegada desde el portapapeles.");
+      break;
+    }
+  }
+});
+// Imagen de ejemplo generada con canvas (paisaje simple).
+function imagenEjemplo(){
+  const c = document.createElement("canvas");
+  c.width = 1400; c.height = 900;
+  const g = c.getContext("2d");
+  const cielo = g.createLinearGradient(0, 0, 0, 560);
+  cielo.addColorStop(0, "#2b6cb0"); cielo.addColorStop(.6, "#90cdf4"); cielo.addColorStop(1, "#fef3c7");
+  g.fillStyle = cielo; g.fillRect(0, 0, 1400, 560);
+  const sol = g.createRadialGradient(1080, 170, 10, 1080, 170, 190);
+  sol.addColorStop(0, "rgba(255,240,180,1)"); sol.addColorStop(.25, "rgba(253,224,71,.95)");
+  sol.addColorStop(1, "rgba(253,224,71,0)");
+  g.fillStyle = sol; g.fillRect(850, 0, 460, 400);
+  g.fillStyle = "rgba(255,255,255,.85)";
+  for (const [x, y, s] of [[220,140,1],[430,95,.7],[760,180,.85],[120,260,.6]]){
+    g.beginPath();
+    g.ellipse(x, y, 90 * s, 30 * s, 0, 0, Math.PI * 2);
+    g.ellipse(x + 55 * s, y + 8 * s, 70 * s, 24 * s, 0, 0, Math.PI * 2);
+    g.ellipse(x - 60 * s, y + 10 * s, 60 * s, 20 * s, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  const montana = (puntos, color) => {
+    g.fillStyle = color; g.beginPath();
+    g.moveTo(puntos[0][0], puntos[0][1]);
+    for (const p of puntos.slice(1)) g.lineTo(p[0], p[1]);
+    g.closePath(); g.fill();
+  };
+  montana([[0,560],[260,300],[430,470],[620,260],[840,500],[1040,330],[1400,560]], "#4a6fa5");
+  montana([[0,560],[180,400],[360,520],[560,380],[760,540],[980,420],[1180,530],[1400,450],[1400,560]], "#2f5233");
+  g.fillStyle = "#ffffff";
+  montana([[580,300],[620,260],[662,302],[638,318],[620,300],[600,320]], "#f8fafc");
+  const lago = g.createLinearGradient(0, 560, 0, 900);
+  lago.addColorStop(0, "#7dd3fc"); lago.addColorStop(1, "#0369a1");
+  g.fillStyle = lago; g.fillRect(0, 560, 1400, 340);
+  g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = 3;
+  let semilla = 7;
+  const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
+  for (let i = 0; i < 70; i++){
+    const y = 585 + azar() * 290, x = azar() * 1350, l = 24 + azar() * 90;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.stroke();
+  }
+  g.fillStyle = "#14532d"; g.fillRect(0, 845, 1400, 55);
+  for (let i = 0; i < 26; i++){
+    const x = 20 + azar() * 1360, alto = 60 + azar() * 90;
+    g.fillStyle = "#5b3a1e"; g.fillRect(x - 4, 880 - alto * .35, 8, alto * .35);
+    g.fillStyle = i % 2 ? "#166534" : "#15803d";
+    g.beginPath();
+    g.moveTo(x, 880 - alto); g.lineTo(x - alto * .32, 880 - alto * .3);
+    g.lineTo(x + alto * .32, 880 - alto * .3); g.closePath(); g.fill();
+  }
+  establecerImagen(c, "ejemplo", "Imagen de ejemplo generada en tu navegador (1400 × 900 px). Probá los ajustes, filtros y herramientas.");
 }
+$("ejemplo").addEventListener("click", imagenEjemplo);
+$("ejemplo2").addEventListener("click", imagenEjemplo);
 
-function dibujar() {
-  if (!imagen) return;
-  const c = recorte();
-  const sx = c.x / 100 * imagen.naturalWidth;
-  const sy = c.y / 100 * imagen.naturalHeight;
-  const sw = c.w / 100 * imagen.naturalWidth;
-  const sh = c.h / 100 * imagen.naturalHeight;
-  const girado = rotacion === 90 || rotacion === 270;
-  lienzo.width = Math.round(girado ? sh : sw);
-  lienzo.height = Math.round(girado ? sw : sh);
-
-  ctx.save();
-  ctx.filter = FILTROS.map(f => f.css(valorFiltro(f))).join(" ");
-  ctx.translate(lienzo.width / 2, lienzo.height / 2);
-  ctx.rotate(rotacion * Math.PI / 180);
-  ctx.scale(volteoH, volteoV);
-  ctx.drawImage(imagen, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
-  ctx.restore();
-
-  const texto = $("texto").value.trim();
-  if (texto) {
-    const tam = Number($("tam").value) / 100 * lienzo.width;
-    ctx.save();
-    ctx.font = "bold " + tam + "px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    const x = Number($("tx").value) / 100 * lienzo.width;
-    const y = Number($("ty").value) / 100 * lienzo.height;
-    ctx.lineWidth = Math.max(2, tam / 12);
-    ctx.strokeStyle = "rgba(0,0,0,0.65)";
-    ctx.strokeText(texto, x, y);
-    ctx.fillStyle = $("color").value;
-    ctx.fillText(texto, x, y);
-    ctx.restore();
+/* ================= Zoom, desplazamiento, antes/después ================= */
+function fijarZoom(nuevo, centroX, centroY){
+  if (!base) return;
+  const anterior = zoom;
+  zoom = clamp(nuevo, 0.02, 8);
+  aplicarZoom(false);
+  if (centroX !== undefined){
+    const factor = zoom / anterior;
+    viewport.scrollLeft = (viewport.scrollLeft + centroX) * factor - centroX;
+    viewport.scrollTop = (viewport.scrollTop + centroY) * factor - centroY;
   }
 }
+$("zoomMas").addEventListener("click", () => fijarZoom(zoom * 1.25));
+$("zoomMenos").addEventListener("click", () => fijarZoom(zoom / 1.25));
+$("zoomInfo").addEventListener("click", zoomAjustar);
+$("zoomReal").addEventListener("click", () => fijarZoom(1));
+viewport.addEventListener("wheel", e => {
+  if (!base) return;
+  e.preventDefault();
+  const r = viewport.getBoundingClientRect();
+  fijarZoom(zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX - r.left, e.clientY - r.top);
+}, { passive: false });
+window.addEventListener("resize", () => { if (base) aplicarZoom(false); });
 
-// ---------- Controles ----------
-function restablecer() {
-  for (const f of FILTROS) fijarFiltro(f.id, f.def);
-  rotacion = 0; volteoH = 1; volteoV = 1;
-  for (const [id, v] of [["cx", 0], ["cy", 0], ["cw", 100], ["ch", 100]]) {
-    $(id).value = v; $("o-" + id).textContent = v + "%";
-  }
-  $("texto").value = "";
-  marcarProporcion("libre");
-  dibujar();
+const btnAntes = $("antesDespues");
+function antesEncendido(on){
+  if (!base) return;
+  mostrandoAntes = on;
+  btnAntes.classList.toggle("activo", on);
+  renderizarVista();
 }
-$("original").addEventListener("click", () => { restablecer(); $("estado").textContent = "Volviste a la imagen original."; });
-$("rotar").addEventListener("click", () => { rotacion = (rotacion + 90) % 360; dibujar(); });
-$("voltearH").addEventListener("click", () => { volteoH *= -1; dibujar(); });
-$("voltearV").addEventListener("click", () => { volteoV *= -1; dibujar(); });
+btnAntes.addEventListener("pointerdown", e => { e.preventDefault(); antesEncendido(true); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"])
+  btnAntes.addEventListener(ev, () => antesEncendido(false));
 
-$("presets").addEventListener("click", e => {
-  const boton = e.target.closest("button[data-preset]");
-  if (!boton) return;
-  const preset = PRESETS[boton.dataset.preset] || {};
-  for (const f of FILTROS) fijarFiltro(f.id, preset[f.id] ?? f.def);
-  dibujar();
+/* ================= Interacción sobre el lienzo ================= */
+function coordsBase(e){
+  const r = lienzo.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) / r.width * base.width,
+    y: (e.clientY - r.top) / r.height * base.height,
+    fx: (e.clientX - r.left) / r.width,
+    fy: (e.clientY - r.top) / r.height
+  };
+}
+function grosorBase(){
+  return Math.max(1, Number($("dibujoGrosor").value) / 1000 * base.width);
+}
+function dibujarForma(c, tipo, x1, y1, x2, y2, escalaGrosor){
+  const color = $("dibujoColor").value;
+  const grosor = Math.max(1, Number($("dibujoGrosor").value) / 1000 * base.width * (escalaGrosor || 1));
+  c.save();
+  c.globalAlpha = Number($("dibujoOpacidad").value) / 100;
+  c.strokeStyle = color; c.fillStyle = color;
+  c.lineWidth = grosor; c.lineCap = "round"; c.lineJoin = "round";
+  const relleno = $("dibujoRelleno").checked;
+  if (tipo === "linea" || tipo === "flecha"){
+    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    if (tipo === "flecha"){
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const punta = Math.max(grosor * 4.5, base.width * 0.022 * (escalaGrosor || 1));
+      c.beginPath();
+      c.moveTo(x2, y2);
+      c.lineTo(x2 - punta * Math.cos(ang - 0.45), y2 - punta * Math.sin(ang - 0.45));
+      c.lineTo(x2 - punta * Math.cos(ang + 0.45), y2 - punta * Math.sin(ang + 0.45));
+      c.closePath(); c.fill();
+    }
+  } else if (tipo === "rectangulo"){
+    const x = Math.min(x1, x2), y = Math.min(y1, y2);
+    const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+    if (relleno) c.fillRect(x, y, w, h); else c.strokeRect(x, y, w, h);
+  } else if (tipo === "circulo"){
+    const rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+    c.beginPath();
+    c.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.max(rx, 1), Math.max(ry, 1), 0, 0, Math.PI * 2);
+    if (relleno) c.fill(); else c.stroke();
+  }
+  c.restore();
+}
+function textoEnPunto(fx, fy){
+  const medidor = document.createElement("canvas").getContext("2d");
+  for (let i = textos.length - 1; i >= 0; i--){
+    const t = textos[i];
+    medidor.font = fuenteTexto(t, base.width);
+    const lineas = t.contenido.split("\n");
+    const ancho = Math.max.apply(null, lineas.map(l => medidor.measureText(l).width).concat([10]));
+    const alto = t.tamano / 100 * base.width * 1.18 * lineas.length;
+    if (Math.abs(fx * base.width - t.x * base.width) <= ancho / 2 + 8 &&
+        Math.abs(fy * base.height - t.y * base.height) <= alto / 2 + 8) return i;
+  }
+  return -1;
+}
+
+let arrastre = null;
+lienzo.addEventListener("pointerdown", e => {
+  if (!base) return;
+  lienzo.setPointerCapture(e.pointerId);
+  const p = coordsBase(e);
+  if (herramienta === "mover"){
+    arrastre = { tipo: "pan", x: e.clientX, y: e.clientY,
+                 sl: viewport.scrollLeft, st: viewport.scrollTop };
+    lienzo.style.cursor = "grabbing";
+  } else if (herramienta === "texto"){
+    const idx = textoEnPunto(p.fx, p.fy);
+    if (idx >= 0){
+      seleccionarTexto(idx);
+      arrastre = { tipo: "texto", dx: textos[idx].x - p.fx, dy: textos[idx].y - p.fy };
+    }
+  } else if (herramienta === "dibujo"){
+    if (subHerramienta === "pincel" || subHerramienta === "borrador"){
+      aplanar();
+      arrastre = { tipo: "trazo", x: p.x, y: p.y, movio: false };
+      trazoSegmento(p.x, p.y, p.x, p.y);
+      pedirRender();
+    } else {
+      arrastre = { tipo: "forma", x1: p.x, y1: p.y, x2: p.x, y2: p.y };
+    }
+  }
+});
+function trazoSegmento(x1, y1, x2, y2){
+  const c = base.getContext("2d");
+  c.save();
+  if (subHerramienta === "borrador"){
+    c.globalCompositeOperation = "destination-out";
+    c.globalAlpha = Number($("dibujoOpacidad").value) / 100;
+    c.strokeStyle = "rgba(0,0,0,1)";
+  } else {
+    c.globalAlpha = Number($("dibujoOpacidad").value) / 100;
+    c.strokeStyle = $("dibujoColor").value;
+  }
+  c.lineWidth = grosorBase();
+  c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 + 0.01, y2 + 0.01); c.stroke();
+  c.restore();
+}
+lienzo.addEventListener("pointermove", e => {
+  if (!arrastre || !base) return;
+  const p = coordsBase(e);
+  if (arrastre.tipo === "pan"){
+    viewport.scrollLeft = arrastre.sl - (e.clientX - arrastre.x);
+    viewport.scrollTop = arrastre.st - (e.clientY - arrastre.y);
+  } else if (arrastre.tipo === "texto" && textoSel >= 0){
+    textos[textoSel].x = clamp(p.fx + arrastre.dx, 0, 1);
+    textos[textoSel].y = clamp(p.fy + arrastre.dy, 0, 1);
+    pedirRender();
+  } else if (arrastre.tipo === "trazo"){
+    trazoSegmento(arrastre.x, arrastre.y, p.x, p.y);
+    arrastre.x = p.x; arrastre.y = p.y; arrastre.movio = true;
+    pedirRender();
+  } else if (arrastre.tipo === "forma"){
+    arrastre.x2 = p.x; arrastre.y2 = p.y;
+    ctxO.clearRect(0, 0, overlay.width, overlay.height);
+    const esc = overlay.width / base.width;
+    dibujarForma(ctxO, subHerramienta,
+      arrastre.x1 * esc, arrastre.y1 * esc, arrastre.x2 * esc, arrastre.y2 * esc, esc);
+  }
+});
+function finArrastre(){
+  if (!arrastre) return;
+  const a = arrastre;
+  arrastre = null;
+  lienzo.style.cursor = herramienta === "mover" ? "grab" :
+    herramienta === "dibujo" ? "crosshair" : herramienta === "texto" ? "move" : "default";
+  if (!base) return;
+  if (a.tipo === "texto"){
+    guardarHistorial();
+  } else if (a.tipo === "trazo"){
+    guardarHistorial();
+    generarMiniaturas();
+    estado(subHerramienta === "borrador" ? "Borrado aplicado." : "Trazo aplicado.");
+  } else if (a.tipo === "forma"){
+    ctxO.clearRect(0, 0, overlay.width, overlay.height);
+    if (Math.abs(a.x2 - a.x1) > 2 || Math.abs(a.y2 - a.y1) > 2){
+      aplanar();
+      dibujarForma(base.getContext("2d"), subHerramienta, a.x1, a.y1, a.x2, a.y2, 1);
+      guardarHistorial();
+      renderizarVista();
+      generarMiniaturas();
+      estado("Forma aplicada.");
+    }
+  }
+}
+lienzo.addEventListener("pointerup", finArrastre);
+lienzo.addEventListener("pointercancel", finArrastre);
+
+// Controles de dibujo y marco
+for (const [id, salida, sufijo] of [["dibujoGrosor","o-dibujoGrosor",""],["dibujoOpacidad","o-dibujoOpacidad","%"]]){
+  $(id).addEventListener("input", () => { $(salida).textContent = $(id).value + sufijo; });
+}
+function sincronizarMarco(){
+  $("marcoGrosor").value = marco.grosor;
+  $("o-marcoGrosor").textContent = marco.grosor + "%";
+  $("marcoColor").value = marco.color;
+}
+$("marcoGrosor").addEventListener("input", e => {
+  marco.grosor = Number(e.target.value);
+  $("o-marcoGrosor").textContent = marco.grosor + "%";
+  pedirRender();
+});
+$("marcoGrosor").addEventListener("change", () => { if (hayFoto()) guardarHistorial(); });
+$("marcoColor").addEventListener("input", e => { marco.color = e.target.value; pedirRender(); });
+$("marcoColor").addEventListener("change", () => { if (hayFoto()) guardarHistorial(); });
+
+/* ================= Recorte ================= */
+function reiniciarRecorte(){
+  recorte = { x: .08, y: .08, w: .84, h: .84 };
+  if (recorteRatio) ajustarRecorteARatio();
+  posicionarRecorte();
+}
+function ajustarRecorteARatio(){
+  if (!base || !recorteRatio) return;
+  // recorte en fracciones; ratio = anchoPx/altoPx
+  let w = 0.92, h = w * base.width / (recorteRatio * base.height);
+  if (h > 0.92){ h = 0.92; w = h * recorteRatio * base.height / base.width; }
+  recorte = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+}
+function posicionarRecorte(){
+  const visible = herramienta === "recorte" && !!base && Number($("angulo").value) === 0;
+  cropBox.style.display = visible ? "block" : "none";
+  if (!visible) return;
+  const wCss = base.width * zoom, hCss = base.height * zoom;
+  const offX = (stageWrap.clientWidth - wCss) / 2, offY = 14;
+  cropBox.style.left = (offX + recorte.x * wCss) + "px";
+  cropBox.style.top = (offY + recorte.y * hCss) + "px";
+  cropBox.style.width = (recorte.w * wCss) + "px";
+  cropBox.style.height = (recorte.h * hCss) + "px";
+}
+$("proporciones").addEventListener("click", e => {
+  const b = e.target.closest("button[data-ratio]");
+  if (!b) return;
+  document.querySelectorAll("#proporciones button").forEach(x =>
+    x.classList.toggle("activo", x === b));
+  recorteRatio = b.dataset.ratio === "libre" ? null : Number(b.dataset.ratio);
+  if (recorteRatio) ajustarRecorteARatio();
+  posicionarRecorte();
+});
+let arrastreRecorte = null;
+cropBox.addEventListener("pointerdown", e => {
+  if (!base) return;
+  e.preventDefault();
+  cropBox.setPointerCapture(e.pointerId);
+  const handle = e.target.closest(".handle");
+  arrastreRecorte = {
+    modo: handle ? handle.dataset.h : "mover",
+    x: e.clientX, y: e.clientY,
+    inicial: Object.assign({}, recorte)
+  };
+});
+cropBox.addEventListener("pointermove", e => {
+  if (!arrastreRecorte || !base) return;
+  const r = lienzo.getBoundingClientRect();
+  const dx = (e.clientX - arrastreRecorte.x) / r.width;
+  const dy = (e.clientY - arrastreRecorte.y) / r.height;
+  const ini = arrastreRecorte.inicial;
+  const minW = 24 / base.width, minH = 24 / base.height;
+  let { x, y, w, h } = ini;
+  const modo = arrastreRecorte.modo;
+  if (modo === "mover"){
+    x = clamp(ini.x + dx, 0, 1 - ini.w);
+    y = clamp(ini.y + dy, 0, 1 - ini.h);
+  } else {
+    if (modo.includes("e")) w = clamp(ini.w + dx, minW, 1 - ini.x);
+    if (modo.includes("s")) h = clamp(ini.h + dy, minH, 1 - ini.y);
+    if (modo.includes("w")){ const nx = clamp(ini.x + dx, 0, ini.x + ini.w - minW); w = ini.w + (ini.x - nx); x = nx; }
+    if (modo.includes("n")){ const ny = clamp(ini.y + dy, 0, ini.y + ini.h - minH); h = ini.h + (ini.y - ny); y = ny; }
+    if (recorteRatio){
+      h = w * base.width / (recorteRatio * base.height);
+      if (y + h > 1){ h = 1 - y; w = h * recorteRatio * base.height / base.width; }
+      if (modo.includes("n")) y = clamp(ini.y + ini.h - h, 0, 1 - h);
+    }
+  }
+  recorte = { x, y, w, h };
+  posicionarRecorte();
+});
+for (const ev of ["pointerup", "pointercancel"])
+  cropBox.addEventListener(ev, () => { arrastreRecorte = null; });
+$("aplicarRecorte").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  comprometer(() => {
+    aplanar();
+    const sx = Math.round(recorte.x * base.width), sy = Math.round(recorte.y * base.height);
+    const sw = Math.max(1, Math.round(recorte.w * base.width));
+    const sh = Math.max(1, Math.round(recorte.h * base.height));
+    const c = document.createElement("canvas");
+    c.width = sw; c.height = sh;
+    c.getContext("2d").drawImage(base, sx, sy, sw, sh, 0, 0, sw, sh);
+    base = c;
+    reiniciarRecorte();
+  }, "Recorte aplicado.");
+  zoomAjustar(); renderizarVista();
+});
+$("cancelarRecorte").addEventListener("click", () => { reiniciarRecorte(); estado("Recorte cancelado."); });
+
+/* ================= Girar, voltear, enderezar ================= */
+function girar90(sentido){ // sentido: 1 derecha, -1 izquierda
+  if (!hayFoto()) return;
+  comprometer(() => {
+    aplanar();
+    const c = document.createElement("canvas");
+    c.width = base.height; c.height = base.width;
+    const g = c.getContext("2d");
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate(sentido * Math.PI / 2);
+    g.drawImage(base, -base.width / 2, -base.height / 2);
+    base = c;
+  }, sentido > 0 ? "Girada 90° a la derecha." : "Girada 90° a la izquierda.");
+  zoomAjustar(); renderizarVista();
+}
+function voltear(horizontal){
+  if (!hayFoto()) return;
+  comprometer(() => {
+    aplanar();
+    const c = document.createElement("canvas");
+    c.width = base.width; c.height = base.height;
+    const g = c.getContext("2d");
+    g.translate(horizontal ? c.width : 0, horizontal ? 0 : c.height);
+    g.scale(horizontal ? -1 : 1, horizontal ? 1 : -1);
+    g.drawImage(base, 0, 0);
+    base = c;
+  }, horizontal ? "Volteada horizontalmente." : "Volteada verticalmente.");
+}
+$("rotarDer").addEventListener("click", () => girar90(1));
+$("rotarIzq").addEventListener("click", () => girar90(-1));
+$("voltearH").addEventListener("click", () => voltear(true));
+$("voltearV").addEventListener("click", () => voltear(false));
+$("angulo").addEventListener("input", e => {
+  $("o-angulo").textContent = e.target.value + "°";
+  lienzo.style.transform = "rotate(" + e.target.value + "deg)";
+  posicionarRecorte();
+});
+$("aplicarAngulo").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const grados = Number($("angulo").value);
+  if (grados === 0){ estado("Elegí un ángulo distinto de cero."); return; }
+  const rad = grados * Math.PI / 180;
+  const fondoBlanco = $("fondoBlancoGiro").checked;
+  comprometer(() => {
+    aplanar();
+    const cos = Math.abs(Math.cos(rad)), sin = Math.abs(Math.sin(rad));
+    const c = document.createElement("canvas");
+    c.width = Math.ceil(base.width * cos + base.height * sin);
+    c.height = Math.ceil(base.width * sin + base.height * cos);
+    const g = c.getContext("2d");
+    if (fondoBlanco){ g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); }
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate(rad);
+    g.drawImage(base, -base.width / 2, -base.height / 2);
+    base = c;
+  }, "Enderezado de " + grados + "° aplicado.");
+  $("angulo").value = 0;
+  $("o-angulo").textContent = "0°";
+  lienzo.style.transform = "";
+  zoomAjustar(); renderizarVista();
 });
 
-// Recorte: sliders
-for (const id of ["cx", "cy", "cw", "ch"]) {
-  $(id).addEventListener("input", () => {
-    $("o-" + id).textContent = $(id).value + "%";
-    marcarProporcion("libre");
-    dibujar();
+/* ================= Redimensionar ================= */
+function sincronizarTamanoInputs(){
+  if (!base) return;
+  $("nuevoAncho").value = base.width;
+  $("nuevoAlto").value = base.height;
+  $("nuevoPorcentaje").value = 100;
+}
+$("nuevoAncho").addEventListener("input", () => {
+  if (!base) return;
+  const w = Number($("nuevoAncho").value);
+  if (w > 0){
+    $("nuevoPorcentaje").value = Math.round(w / base.width * 100);
+    if ($("mantenerProp").checked) $("nuevoAlto").value = Math.round(w * base.height / base.width);
+  }
+});
+$("nuevoAlto").addEventListener("input", () => {
+  if (!base) return;
+  const h = Number($("nuevoAlto").value);
+  if (h > 0 && $("mantenerProp").checked)
+    $("nuevoAncho").value = Math.round(h * base.width / base.height);
+});
+$("nuevoPorcentaje").addEventListener("input", () => {
+  if (!base) return;
+  const p = Number($("nuevoPorcentaje").value);
+  if (p > 0){
+    $("nuevoAncho").value = Math.round(base.width * p / 100);
+    $("nuevoAlto").value = Math.round(base.height * p / 100);
+  }
+});
+$("aplicarTamano").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const w = clamp(Math.round(Number($("nuevoAncho").value) || 0), 1, 12000);
+  const h = clamp(Math.round(Number($("nuevoAlto").value) || 0), 1, 12000);
+  if (w === base.width && h === base.height){ estado("El tamaño ya es ese."); return; }
+  comprometer(() => {
+    aplanar();
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d");
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(base, 0, 0, w, h);
+    base = c;
+  }, "Tamaño aplicado: " + w + " × " + h + " px.");
+  zoomAjustar(); renderizarVista();
+});
+
+/* ================= Fondo desenfocado tipo historia ================= */
+$("aplicarHistoria").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const ratio = Number($("formatoHistoria").value);
+  comprometer(() => {
+    aplanar();
+    const ladoLargo = Math.min(2160, Math.max(base.width, base.height));
+    let W, H;
+    if (ratio >= 1){ W = ladoLargo; H = Math.round(ladoLargo / ratio); }
+    else { H = ladoLargo; W = Math.round(ladoLargo * ratio); }
+    const c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    // Fondo: copia que cubre todo, desenfocada y algo oscurecida.
+    const escalaCubrir = Math.max(W / base.width, H / base.height) * 1.08;
+    const fw = base.width * escalaCubrir, fh = base.height * escalaCubrir;
+    g.save();
+    g.filter = "blur(" + Math.round(Math.max(W, H) * 0.035) + "px) brightness(82%) saturate(115%)";
+    g.drawImage(base, (W - fw) / 2, (H - fh) / 2, fw, fh);
+    g.restore();
+    // Foto completa centrada, sin recorte.
+    const escalaContener = Math.min(W / base.width, H / base.height);
+    const iw = base.width * escalaContener, ih = base.height * escalaContener;
+    g.save();
+    g.shadowColor = "rgba(0,0,0,.45)";
+    g.shadowBlur = Math.round(Math.max(W, H) * 0.02);
+    g.drawImage(base, (W - iw) / 2, (H - ih) / 2, iw, ih);
+    g.restore();
+    base = c;
+  }, "Fondo desenfocado creado. Ideal para historias.");
+  zoomAjustar(); renderizarVista();
+});
+
+/* ================= Texto ================= */
+function leerControlesTexto(){
+  return {
+    contenido: $("textoContenido").value,
+    fuente: $("textoFuente").value,
+    tamano: Number($("textoTamano").value),
+    negrita: $("textoNegrita").classList.contains("activo"),
+    cursiva: $("textoCursiva").classList.contains("activo"),
+    color: $("textoColor").value,
+    contornoColor: $("textoContornoColor").value,
+    contorno: Number($("textoContorno").value),
+    sombra: $("textoSombra").checked
+  };
+}
+function cargarControlesTexto(t){
+  $("textoContenido").value = t.contenido;
+  $("textoFuente").value = t.fuente;
+  $("textoTamano").value = t.tamano;
+  $("o-textoTamano").textContent = t.tamano + "%";
+  $("textoNegrita").classList.toggle("activo", !!t.negrita);
+  $("textoCursiva").classList.toggle("activo", !!t.cursiva);
+  $("textoColor").value = t.color;
+  $("textoContornoColor").value = t.contornoColor;
+  $("textoContorno").value = t.contorno;
+  $("o-textoContorno").textContent = t.contorno + "%";
+  $("textoSombra").checked = !!t.sombra;
+}
+function refrescarListaTextos(){
+  const lista = $("listaTextos");
+  lista.innerHTML = "";
+  textos.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = (i === textoSel ? "● " : "○ ") + (t.contenido.split("\n")[0] || "(sin texto)");
+    b.classList.toggle("activo", i === textoSel);
+    b.addEventListener("click", () => seleccionarTexto(i));
+    lista.appendChild(b);
   });
 }
-function marcarProporcion(valor) {
-  document.querySelectorAll("#proporciones button").forEach(b =>
-    b.classList.toggle("activo", b.dataset.ratio === String(valor)));
+function seleccionarTexto(i){
+  textoSel = i;
+  if (textos[i]) cargarControlesTexto(textos[i]);
+  refrescarListaTextos();
 }
-// Recorte: proporciones fijas centradas
-$("proporciones").addEventListener("click", e => {
-  const boton = e.target.closest("button[data-ratio]");
-  if (!boton) return;
-  marcarProporcion(boton.dataset.ratio);
-  if (boton.dataset.ratio === "libre" || !imagen) return;
-  const ratio = Number(boton.dataset.ratio); // ancho / alto deseado
-  const W = imagen.naturalWidth, H = imagen.naturalHeight;
-  let wPx = W, hPx = W / ratio;
-  if (hPx > H) { hPx = H; wPx = H * ratio; }
-  const valores = {
-    cx: (W - wPx) / 2 / W * 100, cy: (H - hPx) / 2 / H * 100,
-    cw: wPx / W * 100,           ch: hPx / H * 100
-  };
-  for (const [id, v] of Object.entries(valores)) {
-    $(id).value = Math.round(v);
-    $("o-" + id).textContent = Math.round(v) + "%";
+function actualizarTextoSeleccionado(guardar){
+  if (textoSel < 0 || !textos[textoSel]) return;
+  Object.assign(textos[textoSel], leerControlesTexto());
+  refrescarListaTextos();
+  pedirRender();
+  if (guardar && hayFoto()) guardarHistorial();
+}
+$("anadirTexto").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const t = leerControlesTexto();
+  if (!t.contenido.trim()){ estado("Escribí el contenido del texto primero."); return; }
+  t.x = 0.5;
+  t.y = textos.length === 0 ? 0.86 : 0.5;
+  textos.push(t);
+  textoSel = textos.length - 1;
+  refrescarListaTextos();
+  renderizarVista();
+  guardarHistorial();
+  estado("Texto añadido. Arrastralo sobre la foto para ubicarlo.");
+});
+$("borrarTexto").addEventListener("click", () => {
+  if (textoSel < 0 || !textos[textoSel]){ estado("No hay texto seleccionado."); return; }
+  textos.splice(textoSel, 1);
+  textoSel = textos.length ? 0 : -1;
+  if (textoSel >= 0) cargarControlesTexto(textos[textoSel]);
+  refrescarListaTextos();
+  renderizarVista();
+  guardarHistorial();
+  estado("Texto borrado.");
+});
+for (const id of ["textoContenido","textoFuente","textoColor","textoContornoColor","textoSombra"]){
+  $(id).addEventListener("input", () => actualizarTextoSeleccionado(false));
+  $(id).addEventListener("change", () => actualizarTextoSeleccionado(true));
+}
+$("textoTamano").addEventListener("input", e => {
+  $("o-textoTamano").textContent = e.target.value + "%";
+  actualizarTextoSeleccionado(false);
+});
+$("textoTamano").addEventListener("change", () => actualizarTextoSeleccionado(true));
+$("textoContorno").addEventListener("input", e => {
+  $("o-textoContorno").textContent = e.target.value + "%";
+  actualizarTextoSeleccionado(false);
+});
+$("textoContorno").addEventListener("change", () => actualizarTextoSeleccionado(true));
+for (const id of ["textoNegrita","textoCursiva"]){
+  $(id).addEventListener("click", () => {
+    $(id).classList.toggle("activo");
+    actualizarTextoSeleccionado(true);
+  });
+}
+
+/* ================= Exportar ================= */
+function canvasExportacion(){
+  const escala = Number($("escala").value) / 100;
+  const formato = $("formatoExportar").value;
+  const c = document.createElement("canvas");
+  renderizar(c, {
+    ancho: Math.max(1, Math.round(base.width * escala)),
+    alto: Math.max(1, Math.round(base.height * escala)),
+    fondo: formato === "image/jpeg" ? "#ffffff" : null
+  });
+  return c;
+}
+for (const [id, salida] of [["calidad","o-calidad"],["escala","o-escala"]]){
+  $(id).addEventListener("input", e => {
+    $(salida).textContent = e.target.value + "%";
+    actualizarInfo();
+  });
+}
+$("formatoExportar").addEventListener("change", actualizarInfo);
+$("descargar").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const formato = $("formatoExportar").value;
+  const extension = formato === "image/png" ? "png" : formato === "image/webp" ? "webp" : "jpg";
+  const calidad = Number($("calidad").value) / 100;
+  const nombre = ($("nombreExportar").value.trim() || "foto-editada")
+    .replace(/[\\/:*?"<>|]/g, "-");
+  estado("Generando archivo…");
+  // setTimeout para que el mensaje se pinte antes del procesado a resolución completa.
+  setTimeout(() => {
+    const c = canvasExportacion();
+    c.toBlob(blob => {
+      if (!blob){
+        estado("Tu navegador no pudo generar ese formato. Probá con PNG o JPG.");
+        return;
+      }
+      const avisoWebp = (formato === "image/webp" && blob.type !== "image/webp")
+        ? " Tu navegador no admite exportar WebP, así que salió en PNG." : "";
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = nombre + "." + (blob.type === "image/png" && extension === "webp" ? "png" : extension);
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+      const kb = Math.round(blob.size / 1024);
+      estado("Descargado «" + enlace.download + "» (" + c.width + " × " + c.height +
+        " px, " + (kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB") + ")." + avisoWebp);
+    }, formato, calidad);
+  }, 30);
+});
+$("copiarPortapapeles").addEventListener("click", async () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  if (!navigator.clipboard || typeof ClipboardItem === "undefined"){
+    estado("Tu navegador no permite copiar imágenes al portapapeles. Descargala en su lugar.");
+    return;
   }
-  dibujar();
+  try {
+    const c = canvasExportacion();
+    const blob = await new Promise(res => c.toBlob(res, "image/png"));
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    estado("Imagen copiada al portapapeles (PNG). Pegala donde quieras con Ctrl+V.");
+  } catch (err) {
+    estado("No se pudo copiar. Probá descargando el archivo.");
+  }
 });
 
-// Texto
-for (const id of ["tam", "tx", "ty"]) {
-  $(id).addEventListener("input", () => { $("o-" + id).textContent = $(id).value + "%"; dibujar(); });
-}
-$("texto").addEventListener("input", dibujar);
-$("color").addEventListener("input", dibujar);
+/* ================= Atajos de teclado ================= */
+window.addEventListener("keydown", e => {
+  const tag = (e.target && e.target.tagName) || "";
+  const escribiendo = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target.isContentEditable;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z"){
+    e.preventDefault();
+    if (e.shiftKey) rehacer(); else deshacer();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y"){
+    e.preventDefault(); rehacer(); return;
+  }
+  if (escribiendo || !base) return;
+  const tecla = e.key.toLowerCase();
+  if (tecla === "r") girar90(1);
+  else if (tecla === "h") voltear(true);
+  else if (tecla === "+" || tecla === "=") fijarZoom(zoom * 1.25);
+  else if (tecla === "-") fijarZoom(zoom / 1.25);
+  else if (tecla === "0") zoomAjustar();
+  else if (tecla === "delete" || tecla === "backspace"){
+    if (herramienta === "texto" && textoSel >= 0) $("borrarTexto").click();
+  }
+});
 
-// ---------- Descarga ----------
-function descargar(tipo, extension, calidad) {
-  if (!imagen) return;
-  dibujar();
-  lienzo.toBlob(blob => {
-    if (!blob) { $("estado").textContent = "No se pudo generar el archivo. Probá de nuevo."; return; }
-    const enlace = document.createElement("a");
-    enlace.href = URL.createObjectURL(blob);
-    enlace.download = nombreArchivo + "-editada." + extension;
-    enlace.click();
-    setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
-    $("estado").textContent = "Descargado como " + enlace.download + " (" + lienzo.width + " × " + lienzo.height + " px).";
-  }, tipo, calidad);
-}
-$("descargarPng").addEventListener("click", () => descargar("image/png", "png"));
-$("descargarJpg").addEventListener("click", () => descargar("image/jpeg", "jpg", 0.92));
+/* ================= Inicio ================= */
+actualizarBotonesHistorial();
+actualizarInfo();
 </script>
 </body>
 </html>

@@ -16,6 +16,8 @@
   header{max-width:1440px;margin:0 auto;padding:22px 18px 4px;display:flex;flex-wrap:wrap;gap:10px;align-items:baseline}
   h1{margin:0;font-size:clamp(1.5rem,3.5vw,2.2rem)}
   h1 span{color:var(--accent)}
+  .inicio{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--accent);border-radius:999px;color:var(--accent);font-weight:700;text-decoration:none}
+  .inicio:hover{border-color:var(--accent2);color:var(--accent2)}
   .badge{display:inline-block;padding:5px 12px;border:1px solid var(--accent2);color:var(--accent2);border-radius:999px;font-size:.83rem;font-weight:600}
   .sub{color:var(--muted);margin:0;width:100%}
   main{max-width:1440px;margin:0 auto;padding:14px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;align-items:start}
@@ -114,6 +116,7 @@
 </head>
 <body>
 <header>
+  <a class="inicio" href="https://famatias.github.io/">← Inicio</a>
   <h1>Editor de fotos <span>local</span></h1>
   <span class="badge">🔒 100% local: nada se sube a ningún servidor</span>
   <p class="sub">Ajustes, filtros, niveles, recorte, texto, dibujo y exportación en un solo archivo, sin llaves ni registro. Todo pasa en tu navegador.</p>
@@ -254,13 +257,6 @@
       <label class="check"><input type="checkbox" id="mantenerProp" checked> Mantener proporción</label>
       <div class="fila"><button type="button" id="aplicarTamano" class="primario">Aplicar tamaño</button></div>
 
-      <h3>Formatos sociales rápidos</h3>
-      <p class="nota">Un toque y la foto queda en el formato, completa y centrada sobre fondo desenfocado (sin recortar). Se puede deshacer.</p>
-      <div class="gridSocial">
-        <button type="button" data-formato-social="0.5625" data-nombre="Historia 9:16">9:16<small>Historia / reel</small></button>
-        <button type="button" data-formato-social="1" data-nombre="Publicación 1:1">1:1<small>Publicación</small></button>
-        <button type="button" data-formato-social="0.8" data-nombre="Publicación 4:5">4:5<small>Publicación</small></button>
-      </div>
       <h3>Fondo desenfocado (tipo historia)</h3>
       <p class="nota">Rellena el formato elegido con una copia desenfocada de la foto y deja la imagen completa centrada, sin recortarla.</p>
       <label class="campo">Formato destino</label>

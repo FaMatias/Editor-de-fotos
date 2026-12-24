@@ -105,6 +105,11 @@
   .listaTextos button{justify-content:flex-start;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   footer{max-width:1440px;margin:0 auto;padding:0 18px 28px;color:var(--muted);font-size:.88rem}
   .oculto{display:none!important}
+  .gridSocial{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+  .gridSocial button{flex-direction:column;gap:2px;padding:10px 4px;font-size:.85rem}
+  .gridSocial button small{color:var(--muted);font-weight:500;font-size:.72rem}
+  .gridEfectos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+  .gridEfectos button{justify-content:center;font-size:.86rem}
 </style>
 </head>
 <body>
@@ -187,6 +192,29 @@
     <div class="tabPanel" id="tab-filtros">
       <p class="nota">Tocá un filtro para aplicarlo. Después podés afinarlo en Ajustes. Las miniaturas se generan con tu foto.</p>
       <div id="presets"></div>
+      <label class="campo">Intensidad del filtro <output id="o-filtroIntensidad">100%</output></label>
+      <input type="range" id="filtroIntensidad" min="0" max="100" value="100">
+      <p class="nota">0% = foto original, 100% = filtro completo. Se mezcla también con el efecto especial de abajo.</p>
+      <h3>Efectos especiales</h3>
+      <div class="gridEfectos" id="efectosEspeciales">
+        <button type="button" data-efecto="ninguno" class="activo">Sin efecto</button>
+        <button type="button" data-efecto="duotono">Duotono</button>
+        <button type="button" data-efecto="glitch">Glitch RGB</button>
+        <button type="button" data-efecto="pixelado">Pixelado</button>
+        <button type="button" data-efecto="bn-dramatico">B/N dramático</button>
+        <button type="button" data-efecto="calido">Cálido</button>
+        <button type="button" data-efecto="frio">Frío</button>
+        <button type="button" data-efecto="desvanecido">Desvanecido</button>
+        <button type="button" data-efecto="vineta-social">Viñeta social</button>
+      </div>
+      <div class="grid2">
+        <div class="color-fila"><input type="color" id="duoOscuro" value="#1e1b4b"><span>Duotono · sombras</span></div>
+        <div class="color-fila"><input type="color" id="duoClaro" value="#f9a8d4"><span>Duotono · luces</span></div>
+      </div>
+      <label class="campo">Tamaño del píxel (pixelado) <output id="o-pixelTamano">14</output></label>
+      <input type="range" id="pixelTamano" min="4" max="48" value="14">
+      <label class="campo">Fuerza del glitch <output id="o-glitchFuerza">12</output></label>
+      <input type="range" id="glitchFuerza" min="2" max="40" value="12">
     </div>
 
     <!-- RECORTE -->
@@ -226,6 +254,13 @@
       <label class="check"><input type="checkbox" id="mantenerProp" checked> Mantener proporción</label>
       <div class="fila"><button type="button" id="aplicarTamano" class="primario">Aplicar tamaño</button></div>
 
+      <h3>Formatos sociales rápidos</h3>
+      <p class="nota">Un toque y la foto queda en el formato, completa y centrada sobre fondo desenfocado (sin recortar). Se puede deshacer.</p>
+      <div class="gridSocial">
+        <button type="button" data-formato-social="0.5625" data-nombre="Historia 9:16">9:16<small>Historia / reel</small></button>
+        <button type="button" data-formato-social="1" data-nombre="Publicación 1:1">1:1<small>Publicación</small></button>
+        <button type="button" data-formato-social="0.8" data-nombre="Publicación 4:5">4:5<small>Publicación</small></button>
+      </div>
       <h3>Fondo desenfocado (tipo historia)</h3>
       <p class="nota">Rellena el formato elegido con una copia desenfocada de la foto y deja la imagen completa centrada, sin recortarla.</p>
       <label class="campo">Formato destino</label>
@@ -236,6 +271,22 @@
         <option value="1.7778">16:9 (horizontal)</option>
       </select>
       <div class="fila"><button type="button" id="aplicarHistoria" class="primario">Crear fondo desenfocado</button></div>
+
+      <h3>Quitar fondo por color (sin IA)</h3>
+      <p class="nota">No es IA: borra los píxeles parecidos al color del fondo. Funciona bien con fondos lisos y uniformes (pared, cielo, pantalla verde); con fondos con detalle, pelo suelto o colores parecidos al sujeto puede fallar. Exportá en PNG o WebP para conservar la transparencia. Se puede deshacer.</p>
+      <label class="campo">Color del fondo</label>
+      <select id="fondoModo">
+        <option value="esquinas" selected>Detectar de las esquinas</option>
+        <option value="color">Color elegido por mí</option>
+      </select>
+      <div class="color-fila"><input type="color" id="fondoColor" value="#ffffff"><span>Color elegido</span></div>
+      <div class="fila"><button type="button" id="elegirColorFondo">🎯 Elegir color tocando la foto</button></div>
+      <label class="campo">Tolerancia <output id="o-fondoTolerancia">32</output></label>
+      <input type="range" id="fondoTolerancia" min="0" max="100" value="32">
+      <label class="campo">Suavizado del borde <output id="o-fondoSuavizado">24</output></label>
+      <input type="range" id="fondoSuavizado" min="0" max="80" value="24">
+      <label class="check"><input type="checkbox" id="fondoConectado" checked> Solo el fondo conectado a los bordes (varita: protege colores iguales dentro del sujeto)</label>
+      <div class="fila"><button type="button" id="quitarFondo" class="primario">Quitar fondo por color</button></div>
     </div>
 
     <!-- TEXTO -->
@@ -316,6 +367,61 @@
         <button type="button" id="copiarPortapapeles">📋 Copiar imagen</button>
       </div>
       <p class="nota">La exportación se genera a resolución completa (con la escala elegida), aunque la vista previa se achique para que el editor vaya fluido.</p>
+
+      <h3>Formatos sociales rápidos</h3>
+      <p class="nota">Dejan la foto completa y centrada sobre fondo desenfocado, lista para subir. Se puede deshacer.</p>
+      <div class="gridSocial">
+        <button type="button" data-formato-social="0.5625" data-nombre="Historia 9:16">9:16<small>Historia / reel</small></button>
+        <button type="button" data-formato-social="1" data-nombre="Publicación 1:1">1:1<small>Publicación</small></button>
+        <button type="button" data-formato-social="0.8" data-nombre="Publicación 4:5">4:5<small>Publicación</small></button>
+      </div>
+
+      <h3>Animación · video corto</h3>
+      <p class="nota">Genera un video WebM (compatible IG/TikTok vía conversión) de unos segundos, todo en tu navegador. No se genera GIF: sin librerías externas pesaría demasiado. Elegí un <b>movimiento principal</b> y sumale <b>extras</b>: se combinan todos en la vista previa y en el video. El barrido y el pulso se notan si antes aplicaste un filtro o efecto; el texto animado usa los textos que hayas añadido.</p>
+      <label class="campo">Movimiento principal</label>
+      <select id="animEfecto">
+        <option value="kenburns" selected>Ken Burns (zoom y desplazamiento suaves)</option>
+        <option value="paneo-lr">Paneo lateral · izquierda → derecha</option>
+        <option value="paneo-rl">Paneo lateral · derecha → izquierda</option>
+        <option value="paneo-tb">Paneo vertical · arriba → abajo</option>
+        <option value="paneo-bt">Paneo vertical · abajo → arriba</option>
+        <option value="zoom-giro">Zoom con giro leve ↻ (−2° → +2°)</option>
+        <option value="zoom-giro-inv">Zoom con giro leve ↺ (+2° → −2°)</option>
+        <option value="barrido">Barrido de filtro (la intensidad entra de 0 a 100%)</option>
+        <option value="luz">Barrido de luz (resplandor que cruza la foto)</option>
+        <option value="pulso">Filtro pulso (la intensidad sube y baja)</option>
+        <option value="texto">Texto animado</option>
+        <option value="glitch">Glitch animado</option>
+        <option value="ninguno">Sin movimiento (solo los extras)</option>
+      </select>
+      <h3>Extras combinables</h3>
+      <label class="check"><input type="checkbox" id="animExtraLuz"> ✨ Barrido de luz</label>
+      <label class="check"><input type="checkbox" id="animExtraPulso"> 💓 Filtro pulso (entra y sale)</label>
+      <label class="check"><input type="checkbox" id="animExtraTexto"> 🔤 Texto animado</label>
+      <label class="check"><input type="checkbox" id="animExtraGlitch"> 📺 Glitch leve</label>
+      <label class="campo">Estilo del texto animado</label>
+      <select id="animTextoEstilo">
+        <option value="subir" selected>Aparece subiendo (suave)</option>
+        <option value="maquina">Máquina de escribir</option>
+        <option value="rebote">Rebote suave</option>
+      </select>
+      <label class="campo">Duración <output id="o-animDuracion">4 s</output></label>
+      <input type="range" id="animDuracionSlider" min="2" max="10" step="0.5" value="4">
+      <label class="campo">…o un preset rápido</label>
+      <select id="animDuracion">
+        <option value="2">2 segundos</option>
+        <option value="3">3 segundos</option>
+        <option value="4" selected>4 segundos</option>
+        <option value="5">5 segundos</option>
+        <option value="6">6 segundos</option>
+        <option value="8">8 segundos</option>
+        <option value="10">10 segundos</option>
+      </select>
+      <div class="fila">
+        <button type="button" id="animPrevia">▶ Vista previa animada</button>
+        <button type="button" id="animDescargar" class="primario">⬇ Descargar video .webm</button>
+      </div>
+      <p class="nota" id="animAviso"></p>
     </div>
   </aside>
 </main>
@@ -369,7 +475,20 @@ const PRESETS = [
   ["Cine", {contraste:24, saturacion:-14, temperatura:-22, tinte:12, sombras:-18, nivelesSalidaNegro:14, vineta:30}],
   ["Alto contraste", {contraste:62, saturacion:22, exposicion:4}],
   ["Desvanecido", {brillo:14, contraste:-34, saturacion:-38, nivelesSalidaNegro:38, nivelesSalidaBlanco:232}],
-  ["Nocturno", {exposicion:-22, contraste:26, saturacion:-12, temperatura:-30, sombras:-28, vineta:55}]
+  ["Nocturno", {exposicion:-22, contraste:26, saturacion:-12, temperatura:-30, sombras:-28, vineta:55}],
+  // Presets estilo Instagram/TikTok (aproximaciones propias con los ajustes del editor)
+  ["Clarendon", {contraste:26, saturacion:34, sombras:14, luces:10, temperatura:-10, nitidez:18}],
+  ["Valencia", {brillo:8, contraste:-8, saturacion:-6, temperatura:34, sepia:26, nivelesSalidaNegro:16}],
+  ["Juno", {contraste:20, saturacion:48, temperatura:26, sombras:10, nitidez:22}],
+  ["Lark", {brillo:14, contraste:-12, saturacion:-16, temperatura:-16, sombras:26, luces:8}],
+  ["Gingham", {brillo:6, contraste:-20, saturacion:-34, sepia:30, nivelesSalidaNegro:30, nivelesSalidaBlanco:238, vineta:18}],
+  ["Moon", {byn:100, contraste:-6, brillo:10, sombras:22, nivelesSalidaNegro:18, nivelesSalidaBlanco:242}],
+  ["Reyes", {brillo:10, contraste:-24, saturacion:-30, sepia:22, temperatura:14, nivelesSalidaNegro:34, grano:12}],
+  ["Slumber", {brillo:4, contraste:-16, saturacion:-26, temperatura:18, sombras:18, vineta:26, grano:10}],
+  ["Crema", {brillo:12, contraste:-18, saturacion:-12, temperatura:22, sombras:30, sepia:12}],
+  ["Ludwig", {contraste:16, saturacion:-24, brillo:6, sombras:8, nitidez:14}],
+  ["Aden", {brillo:12, contraste:-20, saturacion:-18, temperatura:10, tinte:16, nivelesSalidaNegro:26, sombras:24}],
+  ["Perpetua", {brillo:8, contraste:-10, saturacion:-8, temperatura:-12, tinte:-14, sombras:16, sepia:8}]
 ];
 
 let base = null;            // canvas con la imagen "comprometida"
@@ -379,6 +498,10 @@ let adj = Object.assign({}, AJUSTES_DEF);
 let textos = [];            // {contenido,fuente,tamano,negrita,cursiva,color,contornoColor,contorno,sombra,x,y}
 let textoSel = -1;
 let marco = { grosor: 0, color: "#ffffff" };
+let filtroIntensidad = 100;   // 0 = original, 100 = filtro completo
+let filtroNombre = "Original";
+let efectoEspecial = { tipo: "ninguno", duoOscuro: "#1e1b4b", duoClaro: "#f9a8d4", pixel: 14, glitch: 12 };
+let esperandoColorFondo = false;
 let herramienta = "mover";  // mover | recorte | texto | dibujo
 let subHerramienta = "pincel";
 let zoom = 1;
@@ -514,14 +637,23 @@ function fuenteTexto(t, anchoPx){
   const tam = Math.max(6, t.tamano / 100 * anchoPx);
   return (t.cursiva ? "italic " : "") + (t.negrita ? "bold " : "") + tam + "px " + t.fuente;
 }
-function dibujarTextos(c, W, H){
+function dibujarTextos(c, W, H, optsAnim){
+  optsAnim = optsAnim || {};
+  const maquina = optsAnim.estiloTexto === "maquina" &&
+                  optsAnim.progresoTexto !== undefined;
   for (const t of textos){
     if (!t.contenido.trim()) continue;
     const tam = Math.max(6, t.tamano / 100 * W);
     c.save();
     c.font = fuenteTexto(t, W);
     c.textAlign = "center"; c.textBaseline = "middle";
-    const x = t.x * W, y = t.y * H;
+    const x = t.x * W, y = t.y * H + (optsAnim.desplazamientoY || 0) * H;
+    if (optsAnim.alpha !== undefined) c.globalAlpha = clamp(optsAnim.alpha, 0, 1);
+    if (optsAnim.escalaTexto && optsAnim.escalaTexto !== 1){
+      c.translate(x, y);
+      c.scale(optsAnim.escalaTexto, optsAnim.escalaTexto);
+      c.translate(-x, -y);
+    }
     const lineas = t.contenido.split("\n");
     const altoLinea = tam * 1.18;
     if (t.sombra){
@@ -529,19 +661,139 @@ function dibujarTextos(c, W, H){
       c.shadowBlur = tam * 0.14;
       c.shadowOffsetY = tam * 0.05;
     }
-    lineas.forEach((linea, idx) => {
-      const ly = y + (idx - (lineas.length - 1) / 2) * altoLinea;
+    const pintar = (texto, px, py) => {
+      if (!texto) return;
       if (t.contorno > 0){
         c.lineWidth = Math.max(1, tam * t.contorno / 100);
         c.strokeStyle = t.contornoColor;
         c.lineJoin = "round";
-        c.strokeText(linea, x, ly);
+        c.strokeText(texto, px, py);
       }
       c.fillStyle = t.color;
-      c.fillText(linea, x, ly);
-    });
+      c.fillText(texto, px, py);
+    };
+    if (maquina){
+      // Revela caracteres en orden, anclados a la izquierda del bloque
+      // centrado para que el texto no salte al escribirse. Cursor parpadeante.
+      const total = lineas.reduce((n, l) => n + l.length, 0);
+      let visibles = Math.floor(clamp(optsAnim.progresoTexto, 0, 1) * total);
+      lineas.forEach((linea, idx) => {
+        const ly = y + (idx - (lineas.length - 1) / 2) * altoLinea;
+        const trozo = linea.slice(0, Math.max(0, visibles));
+        visibles -= linea.length;
+        c.textAlign = "left";
+        const inicioX = x - c.measureText(linea).width / 2;
+        pintar(trozo, inicioX, ly);
+        const esUltimaVisible = trozo.length < linea.length ||
+          (idx === lineas.length - 1 && optsAnim.progresoTexto < 1);
+        if (esUltimaVisible && optsAnim.cursorVisible)
+          pintar("▌", inicioX + c.measureText(trozo).width, ly);
+      });
+    } else {
+      lineas.forEach((linea, idx) => {
+        pintar(linea, x, y + (idx - (lineas.length - 1) / 2) * altoLinea);
+      });
+    }
     c.restore();
   }
+}
+function hexARgb(hex){
+  const n = parseInt(String(hex).replace("#", ""), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+// Efectos especiales sobre un canvas ya renderizado (en el sitio).
+// opts.semillaAnim varía el glitch entre fotogramas de la animación.
+function aplicarEfectoEspecial(canvas, efecto, opts){
+  opts = opts || {};
+  const W = canvas.width, H = canvas.height, c = canvas.getContext("2d");
+  if (efecto.tipo === "pixelado"){
+    const bloque = Math.max(2, Math.round((efecto.pixel || 14) * W / 1000));
+    const mini = document.createElement("canvas");
+    mini.width = Math.max(1, Math.floor(W / bloque));
+    mini.height = Math.max(1, Math.floor(H / bloque));
+    mini.getContext("2d").drawImage(canvas, 0, 0, mini.width, mini.height);
+    c.save();
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, W, H);
+    c.drawImage(mini, 0, 0, W, H);
+    c.restore();
+    return canvas;
+  }
+  if (efecto.tipo === "glitch"){
+    const fuerza = Math.max(1, Math.round((efecto.glitch || 12) * W / 1000));
+    const semilla = opts.semillaAnim || 0;
+    const src = c.getImageData(0, 0, W, H);
+    const dst = c.createImageData(W, H);
+    const s = src.data, o = dst.data;
+    const bandas = 14;
+    const desplazBanda = [];
+    let azar = (semilla * 2654435761 + 97) >>> 0;
+    for (let i = 0; i < bandas; i++){
+      azar = (azar * 1664525 + 1013904223) >>> 0;
+      desplazBanda.push(Math.round(((azar % 1000) / 1000 - 0.5) * 2 * fuerza * 1.6));
+    }
+    for (let y = 0; y < H; y++){
+      const banda = Math.min(bandas - 1, Math.floor(y / H * bandas));
+      const desp = desplazBanda[banda];
+      for (let x = 0; x < W; x++){
+        const i = (y * W + x) * 4;
+        const xr = clamp(x - fuerza + desp, 0, W - 1);
+        const xb = clamp(x + fuerza + desp, 0, W - 1);
+        const xg = clamp(x + desp, 0, W - 1);
+        o[i]     = s[(y * W + xr) * 4];
+        o[i + 1] = s[(y * W + xg) * 4 + 1];
+        o[i + 2] = s[(y * W + xb) * 4 + 2];
+        o[i + 3] = s[i + 3];
+      }
+    }
+    c.putImageData(dst, 0, 0);
+    return canvas;
+  }
+  const img = c.getImageData(0, 0, W, H);
+  const d = img.data;
+  const oscuro = hexARgb(efecto.duoOscuro || "#1e1b4b");
+  const claro = hexARgb(efecto.duoClaro || "#f9a8d4");
+  const cx = W / 2, cy = H / 2, distMax = Math.sqrt(cx * cx + cy * cy) || 1;
+  for (let y = 0; y < H; y++){
+    for (let x = 0; x < W; x++){
+      const i = (y * W + x) * 4;
+      if (d[i + 3] === 0) continue;
+      let r = d[i], g = d[i + 1], b = d[i + 2];
+      const gris = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (efecto.tipo === "duotono"){
+        const t = clamp(gris / 255, 0, 1);
+        r = oscuro[0] + (claro[0] - oscuro[0]) * t;
+        g = oscuro[1] + (claro[1] - oscuro[1]) * t;
+        b = oscuro[2] + (claro[2] - oscuro[2]) * t;
+      } else if (efecto.tipo === "bn-dramatico"){
+        const t = clamp(gris / 255, 0, 1);
+        const curva = t * t * (3 - 2 * t);           // curva en S
+        const v = clamp((curva - 0.5) * 1.35 + 0.5, 0, 1) * 255;
+        r = g = b = v;
+      } else if (efecto.tipo === "calido"){
+        r = r * 1.10 + 14; g = g * 1.02 + 4; b = b * 0.84 - 8;
+        const gr2 = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gr2 + (r - gr2) * 1.18; g = gr2 + (g - gr2) * 1.18; b = gr2 + (b - gr2) * 1.18;
+      } else if (efecto.tipo === "frio"){
+        r = r * 0.86 - 6; g = g * 0.99 + 2; b = b * 1.12 + 16;
+        const gr2 = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gr2 + (r - gr2) * 1.10; g = gr2 + (g - gr2) * 1.10; b = gr2 + (b - gr2) * 1.10;
+      } else if (efecto.tipo === "desvanecido"){
+        r = 42 + r * 0.74; g = 42 + g * 0.74; b = 46 + b * 0.74;
+        const gr2 = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = gr2 + (r - gr2) * 0.62; g = gr2 + (g - gr2) * 0.62; b = gr2 + (b - gr2) * 0.62;
+      } else if (efecto.tipo === "vineta-social"){
+        const dist = Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / distMax;
+        const f = 1 - Math.pow(Math.max(0, dist - 0.28) / 0.72, 2) * 0.88;
+        r = (gris + (r - gris) * 1.16) * f;
+        g = (gris + (g - gris) * 1.16) * f;
+        b = (gris + (b - gris) * 1.16) * f;
+      }
+      d[i] = clamp(r, 0, 255); d[i + 1] = clamp(g, 0, 255); d[i + 2] = clamp(b, 0, 255);
+    }
+  }
+  c.putImageData(img, 0, 0);
+  return canvas;
 }
 // Renderiza base + ajustes + marco + textos en `destino`.
 // opts: {ancho, alto} exactos, o {maxDim}; {ajustes} alternativos;
@@ -574,7 +826,18 @@ function renderizar(destino, opts){
     tc.putImageData(procesarPixeles(img, a), 0, 0);
   }
   if (a.nitidez > 0) aplicarNitidez(tmp, a.nitidez);
-  c.drawImage(tmp, 0, 0);
+  const efecto = opts.efecto !== undefined ? opts.efecto : efectoEspecial;
+  if (efecto && efecto.tipo && efecto.tipo !== "ninguno")
+    aplicarEfectoEspecial(tmp, efecto, opts);
+  const intensidad = opts.intensidadFiltro !== undefined ? opts.intensidadFiltro : filtroIntensidad;
+  if (intensidad < 100){
+    c.drawImage(base, 0, 0, W, H);            // original debajo…
+    c.globalAlpha = clamp(intensidad, 0, 100) / 100;
+    c.drawImage(tmp, 0, 0);                    // …y el filtro mezclado encima
+    c.globalAlpha = 1;
+  } else {
+    c.drawImage(tmp, 0, 0);
+  }
   if (!opts.sinMarco && marco.grosor > 0){
     const g = marco.grosor / 100 * W;
     c.save();
@@ -594,8 +857,10 @@ function pedirRender(){
 }
 function renderizarVista(){
   if (!base) return;
+  if (typeof previewAnim !== "undefined" && previewAnim) detenerPreviewAnim();
   if (mostrandoAntes){
-    renderizar(lienzo, { ajustes: AJUSTES_DEF, sinTextos: true, sinMarco: true });
+    renderizar(lienzo, { ajustes: AJUSTES_DEF, sinTextos: true, sinMarco: true,
+                         intensidadFiltro: 100, efecto: { tipo: "ninguno" } });
   } else {
     renderizar(lienzo, {});
   }
@@ -674,7 +939,9 @@ function fotoEstado(){
     base: clonarCanvas(base),
     adj: Object.assign({}, adj),
     textos: JSON.parse(JSON.stringify(textos)),
-    marco: Object.assign({}, marco)
+    marco: Object.assign({}, marco),
+    filtroIntensidad, filtroNombre,
+    efectoEspecial: Object.assign({}, efectoEspecial)
   };
 }
 function guardarHistorial(){
@@ -694,8 +961,12 @@ function restaurarEstado(s){
   adj = Object.assign({}, s.adj);
   textos = JSON.parse(JSON.stringify(s.textos));
   marco = Object.assign({}, s.marco);
+  filtroIntensidad = s.filtroIntensidad !== undefined ? s.filtroIntensidad : 100;
+  filtroNombre = s.filtroNombre || "Original";
+  efectoEspecial = Object.assign({ tipo: "ninguno", duoOscuro: "#1e1b4b", duoClaro: "#f9a8d4", pixel: 14, glitch: 12 }, s.efectoEspecial);
   textoSel = textos.length ? Math.min(textoSel, textos.length - 1) : -1;
   sincronizarSliders();
+  sincronizarFiltroUI();
   sincronizarMarco();
   refrescarListaTextos();
   sincronizarTamanoInputs();
@@ -722,14 +993,17 @@ $("rehacer").addEventListener("click", rehacer);
 // Aplana ajustes + textos + marco dentro de `base` antes de una operación
 // destructiva (recorte, giro, dibujo...), para que el resultado sea lo que se ve.
 function aplanar(){
-  if (ajustesEnCero() && textos.length === 0 && marco.grosor === 0) return;
+  if (ajustesEnCero() && textos.length === 0 && marco.grosor === 0 &&
+      filtroIntensidad === 100 && efectoEspecial.tipo === "ninguno") return;
   const plano = document.createElement("canvas");
   renderizar(plano, { ancho: base.width, alto: base.height });
   base = plano;
   adj = Object.assign({}, AJUSTES_DEF);
   textos = []; textoSel = -1;
   marco = { grosor: 0, color: marco.color };
-  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos();
+  filtroIntensidad = 100; filtroNombre = "Original";
+  efectoEspecial = Object.assign({}, efectoEspecial, { tipo: "ninguno" });
+  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos(); sincronizarFiltroUI();
 }
 // Ejecuta una operación sobre la imagen, guarda historial y refresca todo.
 function comprometer(fn, mensaje){
@@ -779,7 +1053,9 @@ sincronizarSliders();
 $("restablecerAjustes").addEventListener("click", () => {
   if (!hayFoto()) return;
   adj = Object.assign({}, AJUSTES_DEF);
-  sincronizarSliders();
+  filtroIntensidad = 100; filtroNombre = "Original";
+  efectoEspecial = Object.assign({}, efectoEspecial, { tipo: "ninguno" });
+  sincronizarSliders(); sincronizarFiltroUI();
   renderizarVista();
   guardarHistorial();
   estado("Ajustes restablecidos.");
@@ -790,7 +1066,9 @@ $("restablecerTodo").addEventListener("click", () => {
   adj = Object.assign({}, AJUSTES_DEF);
   textos = []; textoSel = -1;
   marco = { grosor: 0, color: marco.color };
-  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos();
+  filtroIntensidad = 100; filtroNombre = "Original";
+  efectoEspecial = Object.assign({}, efectoEspecial, { tipo: "ninguno" });
+  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos(); sincronizarFiltroUI();
   guardarHistorial();
   sincronizarTamanoInputs();
   zoomAjustar(); renderizarVista(); generarMiniaturas();
@@ -809,7 +1087,8 @@ function generarMiniaturas(){
       renderizar(mini, {
         maxDim: 220,
         ajustes: Object.assign({}, AJUSTES_DEF, preset),
-        sinTextos: true, sinMarco: true
+        sinTextos: true, sinMarco: true,
+        intensidadFiltro: 100, efecto: { tipo: "ninguno" }
       });
       const img = document.createElement("img");
       img.alt = "";
@@ -823,18 +1102,74 @@ function generarMiniaturas(){
     const span = document.createElement("span");
     span.textContent = nombre;
     boton.appendChild(span);
+    boton.classList.toggle("activo", nombre === filtroNombre);
     boton.addEventListener("click", () => {
       if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
       adj = Object.assign({}, AJUSTES_DEF, preset);
+      filtroNombre = nombre;
+      document.querySelectorAll("#presets .preset").forEach(b =>
+        b.classList.toggle("activo", b === boton));
       sincronizarSliders();
       renderizarVista();
       guardarHistorial();
-      estado("Filtro «" + nombre + "» aplicado. Afinalo en Ajustes si querés.");
+      estado("Filtro «" + nombre + "» aplicado al " + filtroIntensidad +
+        "%. Regulá la intensidad acá o afinalo en Ajustes.");
     });
     cont.appendChild(boton);
   }
 }
 generarMiniaturas();
+function sincronizarFiltroUI(){
+  $("filtroIntensidad").value = filtroIntensidad;
+  $("o-filtroIntensidad").textContent = filtroIntensidad + "%";
+  $("duoOscuro").value = efectoEspecial.duoOscuro;
+  $("duoClaro").value = efectoEspecial.duoClaro;
+  $("pixelTamano").value = efectoEspecial.pixel;
+  $("o-pixelTamano").textContent = efectoEspecial.pixel;
+  $("glitchFuerza").value = efectoEspecial.glitch;
+  $("o-glitchFuerza").textContent = efectoEspecial.glitch;
+  document.querySelectorAll("#efectosEspeciales button").forEach(b =>
+    b.classList.toggle("activo", b.dataset.efecto === efectoEspecial.tipo));
+}
+$("filtroIntensidad").addEventListener("input", e => {
+  filtroIntensidad = Number(e.target.value);
+  $("o-filtroIntensidad").textContent = filtroIntensidad + "%";
+  pedirRender();
+});
+$("filtroIntensidad").addEventListener("change", () => { if (hayFoto()) guardarHistorial(); });
+$("efectosEspeciales").addEventListener("click", e => {
+  const b = e.target.closest("button[data-efecto]");
+  if (!b) return;
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  efectoEspecial.tipo = b.dataset.efecto;
+  sincronizarFiltroUI();
+  renderizarVista();
+  guardarHistorial();
+  estado(efectoEspecial.tipo === "ninguno" ? "Efecto especial quitado."
+    : "Efecto «" + b.textContent.trim() + "» aplicado. La intensidad del filtro también lo mezcla.");
+});
+for (const [id, clave] of [["duoOscuro","duoOscuro"],["duoClaro","duoClaro"]]){
+  $(id).addEventListener("input", e => {
+    efectoEspecial[clave] = e.target.value;
+    if (efectoEspecial.tipo === "duotono") pedirRender();
+  });
+  $(id).addEventListener("change", () => {
+    if (hayFoto() && efectoEspecial.tipo === "duotono") guardarHistorial();
+  });
+}
+for (const [id, salida, clave, tipo] of [
+  ["pixelTamano","o-pixelTamano","pixel","pixelado"],
+  ["glitchFuerza","o-glitchFuerza","glitch","glitch"]]){
+  $(id).addEventListener("input", e => {
+    efectoEspecial[clave] = Number(e.target.value);
+    $(salida).textContent = e.target.value;
+    if (efectoEspecial.tipo === tipo) pedirRender();
+  });
+  $(id).addEventListener("change", () => {
+    if (hayFoto() && efectoEspecial.tipo === tipo) guardarHistorial();
+  });
+}
+sincronizarFiltroUI();
 
 /* ================= Pestañas y herramientas ================= */
 const HERRAMIENTA_POR_TAB = {
@@ -842,6 +1177,7 @@ const HERRAMIENTA_POR_TAB = {
   texto: "texto", dibujo: "dibujo", exportar: "mover"
 };
 function activarTab(nombre){
+  if (nombre !== "exportar") detenerPreviewAnim();
   document.querySelectorAll("#tabs button").forEach(b =>
     b.classList.toggle("activo", b.dataset.tab === nombre));
   document.querySelectorAll(".tabPanel").forEach(p =>
@@ -869,6 +1205,7 @@ $("herramientasDibujo").addEventListener("click", e => {
 
 /* ================= Carga de imagen ================= */
 function establecerImagen(canvas, nombre, mensaje){
+  detenerPreviewAnim();
   base = canvas;
   originalBase = clonarCanvas(canvas);
   nombreArchivo = nombre || "foto";
@@ -876,8 +1213,10 @@ function establecerImagen(canvas, nombre, mensaje){
   adj = Object.assign({}, AJUSTES_DEF);
   textos = []; textoSel = -1;
   marco = { grosor: 0, color: "#ffffff" };
+  filtroIntensidad = 100; filtroNombre = "Original";
+  efectoEspecial = Object.assign({}, efectoEspecial, { tipo: "ninguno" });
   historial = []; indiceHistorial = -1;
-  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos();
+  sincronizarSliders(); sincronizarMarco(); refrescarListaTextos(); sincronizarFiltroUI();
   $("vacio").style.display = "none";
   lienzo.style.display = "block";
   for (const id of ["zoomMenos","zoomInfo","zoomMas","zoomReal","antesDespues"]) $(id).disabled = false;
@@ -1087,6 +1426,18 @@ lienzo.addEventListener("pointerdown", e => {
   if (!base) return;
   lienzo.setPointerCapture(e.pointerId);
   const p = coordsBase(e);
+  if (esperandoColorFondo){
+    esperandoColorFondo = false;
+    const px = clamp(Math.floor(p.fx * lienzo.width), 0, lienzo.width - 1);
+    const py = clamp(Math.floor(p.fy * lienzo.height), 0, lienzo.height - 1);
+    const dato = ctxL.getImageData(px, py, 1, 1).data;
+    const hex = "#" + [dato[0], dato[1], dato[2]]
+      .map(v => v.toString(16).padStart(2, "0")).join("");
+    $("fondoColor").value = hex;
+    $("fondoModo").value = "color";
+    estado("Color de fondo elegido: " + hex + ". Ajustá la tolerancia y tocá «Quitar fondo por color».");
+    return;
+  }
   if (herramienta === "mover"){
     arrastre = { tipo: "pan", x: e.clientX, y: e.clientY,
                  sl: viewport.scrollLeft, st: viewport.scrollTop };
@@ -1391,10 +1742,9 @@ $("aplicarTamano").addEventListener("click", () => {
   zoomAjustar(); renderizarVista();
 });
 
-/* ================= Fondo desenfocado tipo historia ================= */
-$("aplicarHistoria").addEventListener("click", () => {
+/* ================= Fondo desenfocado / formatos sociales ================= */
+function crearFormatoSocial(ratio, etiqueta){
   if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
-  const ratio = Number($("formatoHistoria").value);
   comprometer(() => {
     aplanar();
     const ladoLargo = Math.min(2160, Math.max(base.width, base.height));
@@ -1420,8 +1770,103 @@ $("aplicarHistoria").addEventListener("click", () => {
     g.drawImage(base, (W - iw) / 2, (H - ih) / 2, iw, ih);
     g.restore();
     base = c;
-  }, "Fondo desenfocado creado. Ideal para historias.");
+  }, (etiqueta || "Fondo desenfocado") + " creado con fondo desenfocado. Podés deshacerlo con Ctrl+Z.");
   zoomAjustar(); renderizarVista();
+}
+$("aplicarHistoria").addEventListener("click", () =>
+  crearFormatoSocial(Number($("formatoHistoria").value), "Fondo desenfocado"));
+document.querySelectorAll("[data-formato-social]").forEach(b =>
+  b.addEventListener("click", () =>
+    crearFormatoSocial(Number(b.dataset.formatoSocial), b.dataset.nombre)));
+
+/* ================= Quitar fondo por color (chroma / varita, sin IA) ================= */
+for (const [id, salida] of [["fondoTolerancia","o-fondoTolerancia"],["fondoSuavizado","o-fondoSuavizado"]]){
+  $(id).addEventListener("input", e => { $(salida).textContent = e.target.value; });
+}
+$("elegirColorFondo").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  esperandoColorFondo = true;
+  estado("Tocá sobre la foto el color del fondo que querés quitar.");
+});
+function colorEsquinas(canvas){
+  const c = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, lado = Math.max(1, Math.min(8, W, H));
+  let r = 0, g = 0, b = 0, n = 0;
+  for (const [x, y] of [[0,0],[W-lado,0],[0,H-lado],[W-lado,H-lado]]){
+    const d = c.getImageData(x, y, lado, lado).data;
+    for (let i = 0; i < d.length; i += 4){
+      if (d[i + 3] === 0) continue;
+      r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+    }
+  }
+  return n ? [r / n, g / n, b / n] : [255, 255, 255];
+}
+$("quitarFondo").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const tolerancia = Number($("fondoTolerancia").value) / 100 * 255;
+  const suavizado = Number($("fondoSuavizado").value);
+  const conectado = $("fondoConectado").checked;
+  const modo = $("fondoModo").value;
+  let borrados = 0, total = 0;
+  comprometer(() => {
+    aplanar();
+    const fondo = modo === "color" ? hexARgb($("fondoColor").value) : colorEsquinas(base);
+    const W = base.width, H = base.height;
+    const c = base.getContext("2d");
+    const img = c.getImageData(0, 0, W, H);
+    const d = img.data;
+    total = W * H;
+    const distancia = i => {
+      const dr = d[i] - fondo[0], dg = d[i + 1] - fondo[1], db = d[i + 2] - fondo[2];
+      return Math.sqrt(0.30 * dr * dr + 0.59 * dg * dg + 0.11 * db * db);
+    };
+    const alfaSegunDistancia = dist =>
+      clamp((dist - tolerancia) / Math.max(1, suavizado), 0, 1);
+    if (conectado){
+      // Varita: inundación desde los bordes solo por píxeles parecidos al fondo.
+      const visitado = new Uint8Array(W * H);
+      const pila = new Int32Array(W * H);
+      let tope = 0;
+      const limite = tolerancia + suavizado;
+      const sembrar = idx => {
+        if (!visitado[idx] && distancia(idx * 4) <= limite){
+          visitado[idx] = 1; pila[tope++] = idx;
+        }
+      };
+      for (let x = 0; x < W; x++){ sembrar(x); sembrar((H - 1) * W + x); }
+      for (let y = 0; y < H; y++){ sembrar(y * W); sembrar(y * W + W - 1); }
+      while (tope > 0){
+        const idx = pila[--tope];
+        const x = idx % W, y = (idx / W) | 0;
+        if (x > 0) sembrar(idx - 1);
+        if (x < W - 1) sembrar(idx + 1);
+        if (y > 0) sembrar(idx - W);
+        if (y < H - 1) sembrar(idx + W);
+      }
+      for (let idx = 0; idx < W * H; idx++){
+        if (!visitado[idx]) continue;
+        const i = idx * 4;
+        const nuevoAlfa = Math.round(d[i + 3] * alfaSegunDistancia(distancia(i)));
+        if (nuevoAlfa < d[i + 3]) borrados++;
+        d[i + 3] = nuevoAlfa;
+      }
+    } else {
+      for (let idx = 0; idx < W * H; idx++){
+        const i = idx * 4;
+        if (d[i + 3] === 0) continue;
+        const nuevoAlfa = Math.round(d[i + 3] * alfaSegunDistancia(distancia(i)));
+        if (nuevoAlfa < d[i + 3]) borrados++;
+        d[i + 3] = nuevoAlfa;
+      }
+    }
+    c.putImageData(img, 0, 0);
+  }, "");
+  const pct = total ? Math.round(borrados / total * 100) : 0;
+  estado("Fondo por color quitado en el " + pct + "% de la foto" +
+    (pct === 0 ? ": subí la tolerancia o elegí el color tocando el fondo." :
+     pct > 85 ? ": ojo, se borró casi todo; bajá la tolerancia si se comió el sujeto." :
+     ". Si quedó un halo, subí el suavizado; si se comió el sujeto, bajá la tolerancia.") +
+    " Exportá en PNG/WebP para la transparencia. Ctrl+Z deshace.");
 });
 
 /* ================= Texto ================= */
@@ -1582,6 +2027,307 @@ $("copiarPortapapeles").addEventListener("click", async () => {
     estado("No se pudo copiar. Probá descargando el archivo.");
   }
 });
+
+/* ================= Animación: vista previa y video WebM =================
+   Movimiento principal (select) + extras combinables (checkboxes):
+   luz, filtro pulso, texto animado y glitch leve se suman sobre
+   cualquier principal en el mismo render de fotograma. */
+let previewAnim = null;   // {raf, inicio, duracion, stills, config, fotograma}
+// Suavizados (easing): todos reciben t en [0,1].
+function suavizar(t){ return t * t * (3 - 2 * t); }              // smoothstep
+function easeInOut(t){ return t < 0.5 ? 4 * t * t * t
+                                      : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function easeOutBack(t){ const c = 1.70158, u = t - 1;
+  return 1 + (c + 1) * u * u * u + c * u * u; }
+function easeOutBounce(t){
+  const n1 = 7.5625, d1 = 2.75;
+  if (t < 1 / d1) return n1 * t * t;
+  if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75;
+  if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375;
+  return n1 * (t -= 2.625 / d1) * t + 0.984375;
+}
+function leerConfigAnim(){
+  return {
+    efecto: $("animEfecto").value,
+    extras: {
+      luz: $("animExtraLuz").checked,
+      pulso: $("animExtraPulso").checked,
+      texto: $("animExtraTexto").checked,
+      glitch: $("animExtraGlitch").checked
+    },
+    estiloTexto: $("animTextoEstilo").value,
+    duracionSeg: Number($("animDuracionSlider").value)
+  };
+}
+function prepararStillsAnim(W, H){
+  const filtrada = document.createElement("canvas");
+  renderizar(filtrada, { ancho: W, alto: H, sinTextos: true });
+  const original = document.createElement("canvas");
+  renderizar(original, { ancho: W, alto: H, sinTextos: true, sinMarco: true,
+    ajustes: AJUSTES_DEF, intensidadFiltro: 100, efecto: { tipo: "ninguno" } });
+  return { filtrada, original };
+}
+// Transformación del movimiento principal en el instante t:
+// escala, desplazamiento (fracción de W/H) y rotación (radianes).
+// La escala mínima deja margen para que el paneo/giro nunca muestre bordes.
+function transformacionAnim(efecto, t){
+  const e = easeInOut(clamp(t, 0, 1));
+  const grado = Math.PI / 180;
+  switch (efecto){
+    case "kenburns":
+      return { escala: 1.08 + 0.14 * suavizar(t),
+               dx: (e - 0.5) * 0.05, dy: (0.5 - e) * 0.04, rot: 0 };
+    case "paneo-lr":   // la imagen se desplaza de izquierda a derecha
+      return { escala: 1.16, dx: -0.065 + 0.13 * e, dy: 0, rot: 0 };
+    case "paneo-rl":
+      return { escala: 1.16, dx: 0.065 - 0.13 * e, dy: 0, rot: 0 };
+    case "paneo-tb":   // de arriba a abajo
+      return { escala: 1.16, dx: 0, dy: -0.065 + 0.13 * e, rot: 0 };
+    case "paneo-bt":
+      return { escala: 1.16, dx: 0, dy: 0.065 - 0.13 * e, rot: 0 };
+    case "zoom-giro":
+      return { escala: 1.16 + 0.14 * e, dx: 0, dy: 0,
+               rot: (-2.2 + 4.4 * e) * grado };
+    case "zoom-giro-inv":
+      return { escala: 1.16 + 0.14 * e, dx: 0, dy: 0,
+               rot: (2.2 - 4.4 * e) * grado };
+    default:           // barrido, luz, pulso, texto, glitch, ninguno
+      return { escala: 1, dx: 0, dy: 0, rot: 0 };
+  }
+}
+// Intensidad del filtro en t: barrido entra y se queda; pulso sube y baja
+// (0 → 100% a mitad de camino → 0). Si van los dos, manda el mayor.
+function alphaFiltroAnim(config, t){
+  let alpha = 1, hayModulacion = false;
+  if (config.efecto === "barrido"){
+    alpha = suavizar(clamp(t / 0.85, 0, 1)); hayModulacion = true;
+  }
+  if (config.efecto === "pulso" || config.extras.pulso){
+    const pulso = 0.5 - 0.5 * Math.cos(t * Math.PI * 2);
+    alpha = hayModulacion ? Math.max(alpha, pulso) : pulso;
+  }
+  return alpha;
+}
+// Banda luminosa diagonal que cruza la foto una vez por ciclo.
+function dibujarBarridoLuz(c, W, H, t){
+  const e = easeInOut(clamp(t, 0, 1));
+  const alcance = Math.hypot(W, H);
+  const centro = -alcance * 0.62 + alcance * 1.24 * e;
+  const anchoBanda = alcance * 0.34;
+  c.save();
+  c.translate(W / 2, H / 2);
+  c.rotate(-18 * Math.PI / 180);
+  const grad = c.createLinearGradient(centro - anchoBanda, 0, centro + anchoBanda, 0);
+  grad.addColorStop(0, "rgba(255,244,214,0)");
+  grad.addColorStop(0.42, "rgba(255,244,214,0.28)");
+  grad.addColorStop(0.5, "rgba(255,255,255,0.62)");
+  grad.addColorStop(0.58, "rgba(255,244,214,0.28)");
+  grad.addColorStop(1, "rgba(255,244,214,0)");
+  c.globalCompositeOperation = "overlay";
+  c.fillStyle = grad;
+  c.fillRect(-alcance, -alcance, alcance * 2, alcance * 2);
+  c.globalCompositeOperation = "screen";
+  c.globalAlpha = 0.35;
+  c.fillRect(-alcance, -alcance, alcance * 2, alcance * 2);
+  c.restore();
+}
+function dibujarTextoAnimado(c, W, H, t, config){
+  const estilo = config.estiloTexto;
+  if (estilo === "maquina"){
+    dibujarTextos(c, W, H, {
+      estiloTexto: "maquina",
+      progresoTexto: clamp(t / 0.55, 0, 1),
+      cursorVisible: Math.floor(t * 14) % 2 === 0
+    });
+  } else if (estilo === "rebote"){
+    const entrada = clamp(t / 0.45, 0, 1);
+    dibujarTextos(c, W, H, {
+      alpha: clamp(t / 0.12, 0, 1),
+      escalaTexto: Math.max(0.01, easeOutBack(entrada)),
+      desplazamientoY: -(1 - easeOutBounce(entrada)) * 0.07
+    });
+  } else {  // subir
+    const entrada = suavizar(clamp(t / 0.3, 0, 1));
+    dibujarTextos(c, W, H, {
+      alpha: entrada,
+      desplazamientoY: (1 - entrada) * 0.06
+    });
+  }
+}
+function dibujarFrameAnim(c, W, H, t, config, stills, fotograma){
+  if (typeof config === "string")   // compatibilidad: solo efecto principal
+    config = { efecto: config, extras: {}, estiloTexto: "subir" };
+  const extras = config.extras || {};
+  c.save();
+  c.fillStyle = "#000"; c.fillRect(0, 0, W, H);
+  const tr = transformacionAnim(config.efecto, t);
+  const dibujarFoto = (fuente, alpha) => {
+    if (alpha <= 0) return;
+    c.save();
+    c.globalAlpha = clamp(alpha, 0, 1);
+    c.translate(W / 2 + tr.dx * W, H / 2 + tr.dy * H);
+    if (tr.rot) c.rotate(tr.rot);
+    c.scale(tr.escala, tr.escala);
+    c.drawImage(fuente, -W / 2, -H / 2, W, H);
+    c.restore();
+  };
+  // Base: original debajo solo si el filtro no está al 100% en este instante.
+  const alpha = alphaFiltroAnim(config, t);
+  if (alpha < 1) dibujarFoto(stills.original, 1);
+  dibujarFoto(stills.filtrada, alpha);
+  // Glitch (principal fuerte y pulsante; extra leve y continuo).
+  const glitchPrincipal = config.efecto === "glitch";
+  if (glitchPrincipal || extras.glitch){
+    const pulso = glitchPrincipal
+      ? 0.45 + 0.55 * Math.abs(Math.sin(t * Math.PI * 5)) : 0.5;
+    const copia = document.createElement("canvas");
+    copia.width = W; copia.height = H;
+    copia.getContext("2d").drawImage(c.canvas, 0, 0);
+    aplicarEfectoEspecial(copia,
+      Object.assign({}, efectoEspecial, { tipo: "glitch",
+        glitch: Math.max(2, (efectoEspecial.glitch || 12) * pulso) }),
+      { semillaAnim: fotograma || 0 });
+    c.drawImage(copia, 0, 0);
+  }
+  // Luz sobre la foto (y sobre el glitch), bajo el texto.
+  if (config.efecto === "luz" || extras.luz) dibujarBarridoLuz(c, W, H, t);
+  // Texto: animado si es el principal o va de extra; si no, fijo.
+  if (config.efecto === "texto" || extras.texto) dibujarTextoAnimado(c, W, H, t, config);
+  else dibujarTextos(c, W, H);
+  c.restore();
+}
+function detenerPreviewAnim(){
+  if (!previewAnim) return;
+  cancelAnimationFrame(previewAnim.raf);
+  previewAnim = null;
+  $("animPrevia").textContent = "▶ Vista previa animada";
+  if (base) renderizarVista();
+}
+function validarTextoAnim(config){
+  if (config.efecto === "texto" && textos.length === 0){
+    estado("Para el texto animado primero añadí un texto en la pestaña Texto (o elegí otro movimiento y dejá el texto como extra).");
+    return false;
+  }
+  return true;
+}
+$("animPrevia").addEventListener("click", () => {
+  if (previewAnim){ detenerPreviewAnim(); estado("Vista previa detenida."); return; }
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const config = leerConfigAnim();
+  if (!validarTextoAnim(config)) return;
+  const W = lienzo.width, H = lienzo.height;
+  const stills = prepararStillsAnim(W, H);
+  previewAnim = { raf: 0, inicio: performance.now(),
+                  duracion: config.duracionSeg * 1000, stills, config, fotograma: 0 };
+  $("animPrevia").textContent = "⏹ Detener vista previa";
+  estado("Vista previa animada en bucle sobre la foto. Cambiá movimiento, extras o duración y se refleja al instante. Tocá «Detener» para volver a la edición." +
+    (config.extras.texto && textos.length === 0 ? " (El extra de texto no se ve: todavía no hay textos.)" : ""));
+  const paso = ahora => {
+    if (!previewAnim) return;
+    const t = ((ahora - previewAnim.inicio) % previewAnim.duracion) / previewAnim.duracion;
+    dibujarFrameAnim(ctxL, W, H, t, previewAnim.config, previewAnim.stills, previewAnim.fotograma++);
+    previewAnim.raf = requestAnimationFrame(paso);
+  };
+  previewAnim.raf = requestAnimationFrame(paso);
+});
+$("animDescargar").addEventListener("click", () => {
+  if (!hayFoto()){ estado("Primero cargá una imagen."); return; }
+  const config = leerConfigAnim();
+  if (!validarTextoAnim(config)) return;
+  if (typeof MediaRecorder === "undefined" ||
+      typeof HTMLCanvasElement.prototype.captureStream !== "function"){
+    estado("Tu navegador no admite grabar video desde el lienzo (MediaRecorder). Probá con Chrome, Edge o Firefox actualizados.");
+    return;
+  }
+  detenerPreviewAnim();
+  const duracionSeg = config.duracionSeg;
+  const conGlitch = config.efecto === "glitch" || config.extras.glitch;
+  const maxDim = conGlitch ? 720 : 1080;
+  const escala = Math.min(1, maxDim / Math.max(base.width, base.height));
+  const par = v => Math.max(2, Math.round(v / 2) * 2);
+  const W = par(base.width * escala), H = par(base.height * escala);
+  const stills = prepararStillsAnim(W, H);
+  const salida = document.createElement("canvas");
+  salida.width = W; salida.height = H;
+  const c = salida.getContext("2d");
+  dibujarFrameAnim(c, W, H, 0, config, stills, 0);
+  const mime = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+    .find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } });
+  if (!mime){
+    estado("Tu navegador no admite grabar WebM. Probá con Chrome, Edge o Firefox actualizados.");
+    return;
+  }
+  const grabadora = new MediaRecorder(salida.captureStream(30),
+    { mimeType: mime, videoBitsPerSecond: 8000000 });
+  const trozos = [];
+  grabadora.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
+  const boton = $("animDescargar");
+  boton.disabled = true;
+  grabadora.onstop = () => {
+    boton.disabled = false;
+    const blob = new Blob(trozos, { type: "video/webm" });
+    const nombre = (($("nombreExportar").value.trim() || "foto-editada")
+      .replace(/[\\/:*?"<>|]/g, "-")) + "-animada.webm";
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(blob);
+    enlace.download = nombre;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 4000);
+    estado("Video descargado «" + nombre + "» (" + W + " × " + H + " px, " +
+      duracionSeg + " s, " + Math.round(blob.size / 1024) + " KB). " +
+      "Es WebM: para IG/TikTok convertilo a MP4 si la app no lo acepta directo.");
+  };
+  grabadora.onerror = () => {
+    boton.disabled = false;
+    estado("La grabación del video falló en este navegador. Probá de nuevo o con otro efecto.");
+  };
+  const inicio = performance.now();
+  let fotograma = 0;
+  grabadora.start(200);
+  estado("Grabando video… 0%");
+  const paso = ahora => {
+    const t = clamp((ahora - inicio) / (duracionSeg * 1000), 0, 1);
+    dibujarFrameAnim(c, W, H, t, config, stills, fotograma++);
+    estado("Grabando video… " + Math.round(t * 100) + "%");
+    if (t < 1) requestAnimationFrame(paso);
+    else setTimeout(() => { if (grabadora.state !== "inactive") grabadora.stop(); }, 120);
+  };
+  requestAnimationFrame(paso);
+});
+// Duración: slider 2–10 s y preset sincronizados en ambos sentidos.
+function sincronizarDuracionAnim(origen){
+  const slider = $("animDuracionSlider"), preset = $("animDuracion");
+  if (origen === "preset") slider.value = preset.value;
+  const seg = Number(slider.value);
+  $("o-animDuracion").textContent =
+    (Number.isInteger(seg) ? seg : seg.toFixed(1).replace(".", ",")) + " s";
+  if (origen === "slider")
+    preset.value = Number.isInteger(seg) ? String(seg) : "";
+  return seg;
+}
+$("animDuracionSlider").addEventListener("input", () => sincronizarDuracionAnim("slider"));
+$("animDuracion").addEventListener("change", () => sincronizarDuracionAnim("preset"));
+sincronizarDuracionAnim("slider");
+// Si la vista previa está corriendo, cualquier cambio de movimiento,
+// extras, estilo o duración se refleja al instante (sin detenerla).
+for (const id of ["animEfecto", "animExtraLuz", "animExtraPulso", "animExtraTexto",
+                  "animExtraGlitch", "animTextoEstilo", "animDuracionSlider", "animDuracion"]){
+  const reflejar = () => {
+    if (!previewAnim) return;
+    const ahora = performance.now();
+    const tActual = ((ahora - previewAnim.inicio) % previewAnim.duracion) / previewAnim.duracion;
+    previewAnim.config = leerConfigAnim();
+    previewAnim.duracion = previewAnim.config.duracionSeg * 1000;
+    previewAnim.inicio = ahora - tActual * previewAnim.duracion;
+  };
+  $(id).addEventListener("change", reflejar);
+  if (id === "animDuracionSlider") $(id).addEventListener("input", reflejar);
+}
+if (typeof MediaRecorder === "undefined" ||
+    typeof HTMLCanvasElement.prototype.captureStream !== "function"){
+  $("animAviso").textContent =
+    "⚠️ Este navegador no admite grabar video (MediaRecorder/captureStream): la vista previa sí funciona, pero la descarga .webm necesita Chrome, Edge o Firefox actualizados.";
+}
 
 /* ================= Atajos de teclado ================= */
 window.addEventListener("keydown", e => {
